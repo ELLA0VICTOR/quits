@@ -4,22 +4,38 @@ import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
-import { createSolanaDevnet } from '@wallet-ui/react-native-kit'
+import { createSolanaDevnet, createSolanaMainnet } from '@wallet-ui/react-native-kit'
+import type { Address } from '@solana/kit'
 import { createSolanaClient } from '@/features/cluster/data-access/create-solana-client'
-import { encodeBill, explorer, money, readBills, sol } from '@/features/bills/bill'
-import { quote, useRates } from '@/features/bills/market'
+import { encodeBill, explorer, money, readBills, sol, units } from '@/features/bills/bill'
+import { quote, useRates, useSkrMint } from '@/features/bills/market'
 import { useBillPayments } from '@/features/bills/payments'
+import { usdcMint } from '@/features/bills/ranking'
 import { Action, Attribution, Body, ErrorText, Heading, message } from '@/features/bills/ui'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
 
 const devnet = createSolanaClient(createSolanaDevnet({ url: 'https://api.devnet.solana.com' }))
+const mainnet = createSolanaClient(createSolanaMainnet({ url: 'https://api.mainnet-beta.solana.com' }))
+
+function Payer({ address }: { address: Address }) {
+  const sgt = useHasSeekerGenesisToken(address)
+  return (
+    <Body>
+      {address.slice(0, 5)}…{address.slice(-5)}
+      {sgt.data === true ? ' · Seeker verified' : ''}
+    </Body>
+  )
+}
 
 export default function Organizer() {
   const { id } = useLocalSearchParams<{ id?: string }>()
   const saved = useQuery({ queryKey: ['local-bills'], queryFn: readBills })
   const record = saved.data?.find((item) => item.bill.id === id)
   const bill = record?.bill
-  const payments = useBillPayments(devnet, record)
+  const skr = useSkrMint(bill?.settle === 'SKR')
+  const mint = bill?.settle === 'USDC' ? usdcMint : bill?.settle === 'SKR' ? skr.data : undefined
+  const payments = useBillPayments(bill?.net === 'mainnet' ? mainnet : devnet, record, mint)
   const rates = useRates(bill?.cur ?? 'usd', bill?.cur, !!bill)
   const [copyState, setCopyState] = useState('')
   let preview
@@ -44,7 +60,14 @@ export default function Organizer() {
       <Heading>{bill.note || 'Share this bill'}</Heading>
       <Body>
         Each person owes {money(Number(bill.total) / bill.n, bill.cur)}
-        {preview ? ' (≈ ' + preview.usdc.toFixed(2) + ' USDC)' : ''}.
+        {preview
+          ? ' (≈ ' +
+            (bill.settle === 'SOL'
+              ? preview.usdc.toFixed(2) + ' USDC'
+              : preview.settlement.toFixed(6) + ' ' + bill.settle) +
+            ')'
+          : ''}
+        .
       </Body>
       <View className="self-center rounded-2xl bg-white p-3" accessibilityLabel="Bill QR code">
         <QRCode value={link} size={220} quietZone={10} />
@@ -63,19 +86,18 @@ export default function Organizer() {
         {paid} of {bill.n} paid
       </Heading>
       <Body>Your share is included.</Body>
-      <ErrorText message={payments.error?.message || rates.error?.message || quoteError} />
-      {received.length === 0 && <Body>Waiting for payments on Devnet.</Body>}
+      <ErrorText message={payments.error?.message || skr.error?.message || rates.error?.message || quoteError} />
+      {received.length === 0 && <Body>Waiting for payments on {bill.net === 'mainnet' ? 'Mainnet' : 'Devnet'}.</Body>}
       {received.map((payment) => (
         <View key={payment.signature} className="gap-2 rounded-xl border border-slate-400 p-3">
-          <Body>
-            {payment.payer.slice(0, 5)}…{payment.payer.slice(-5)} paid {sol(payment.lamports)}
-          </Body>
+          <Payer address={payment.payer} />
+          <Body>Paid {bill.settle === 'SOL' ? sol(payment.amount) : units(payment.amount, 6) + ' ' + bill.settle}</Body>
           {payment.time !== null && <Body>{new Date(payment.time).toLocaleString()}</Body>}
           <Action
             title="View payment on Explorer"
             secondary
             onPress={() => {
-              void Linking.openURL(explorer(payment.signature))
+              void Linking.openURL(explorer(payment.signature, bill.net))
             }}
           />
         </View>

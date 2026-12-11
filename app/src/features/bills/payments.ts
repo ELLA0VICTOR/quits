@@ -8,6 +8,7 @@ import { AppState } from 'react-native'
 import type { SolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { prepareWalletTransaction } from '@/features/wallet/util/execute-wallet-sign-and-send-transaction'
 import type { Bill, SavedBill } from './bill'
+import { tokenAccount } from './ranking'
 
 const memoProgram = 'Memo4c2pN8afCj432Lb7RMVKi9PbQnnW7ewFFaV3oAH'
 const memo = (bill: Bill) => 'quits:' + bill.id
@@ -29,26 +30,43 @@ export function prepareBillPayment(
 }
 
 export async function confirmPayment(client: SolanaClient, transaction: string) {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const { value } = await client.rpc
-      .getSignatureStatuses([signature(transaction)], { searchTransactionHistory: true })
-      .send()
-    const status = value[0]
-    if (status?.err) throw new Error('Devnet rejected the transaction.')
+  const id = signature(transaction)
+  const deadline = Date.now() + 30_000
+  let delay = 500
+  while (Date.now() < deadline) {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), Math.min(4000, deadline - Date.now()))
+    const result = await client.rpc
+      .getSignatureStatuses([id], { searchTransactionHistory: true })
+      .send({ abortSignal: controller.signal })
+      .catch(() => undefined)
+      .finally(() => clearTimeout(timeout))
+    const status = result?.value[0]
+    if (status?.err && status.confirmationStatus !== 'processed') {
+      throw new Error('The network rejected the transaction.')
+    }
     if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') return
-    await new Promise<void>((resolve) => setTimeout(resolve, 1000))
+    await new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, Math.min(delay, deadline - Date.now()))))
+    delay = Math.min(delay * 2, 4000)
   }
-  throw new Error('Devnet confirmation is still pending. Check the transaction before retrying.')
+  throw new Error('Confirmation is still pending. Use Check confirmation to look up this payment again.')
 }
 
-type Payment = { signature: string; payer: Address; lamports: bigint; time: number | null }
+type Payment = { signature: string; payer: Address; amount: bigint; time: number | null; matched: Address }
 
-async function readPayment(client: SolanaClient, bill: Bill, id: string): Promise<Payment | null> {
+async function readPayment(
+  client: SolanaClient,
+  bill: Bill,
+  id: string,
+  matched: Address,
+  ata?: Address,
+  mint?: Address,
+): Promise<Payment | null> {
   const transaction = await client.rpc
     .getTransaction(signature(id), {
       encoding: 'jsonParsed',
       commitment: 'confirmed',
-      maxSupportedTransactionVersion: 0,
+      maxSupportedTransactionVersion: 1,
     })
     .send()
   if (!transaction?.meta || transaction.meta.err) return null
@@ -57,6 +75,19 @@ async function readPayment(client: SolanaClient, bill: Bill, id: string): Promis
     (item) => 'parsed' in item && item.programId === memoProgram && (item.parsed as unknown) === memo(bill),
   )
   if (!hasMemo) return null
+  const time = transaction.blockTime === null ? null : Number(transaction.blockTime) * 1000
+
+  if (ata && mint) {
+    const index = accountKeys.findIndex((key) => key.pubkey === ata)
+    const post = transaction.meta.postTokenBalances?.find(
+      (row) => row.accountIndex === index && row.mint === mint && row.owner === bill.to,
+    )
+    const pre = transaction.meta.preTokenBalances?.find((row) => row.accountIndex === index && row.mint === mint)
+    const payer = accountKeys[0]?.signer ? accountKeys[0].pubkey : undefined
+    if (!post || !payer || payer === bill.to) return null
+    const amount = BigInt(post.uiTokenAmount.amount) - BigInt(pre?.uiTokenAmount.amount ?? '0')
+    return amount > 0n ? { signature: id, payer, amount, time, matched } : null
+  }
 
   for (const item of instructions) {
     if (!('parsed' in item) || item.programId !== SYSTEM_PROGRAM_ADDRESS) continue
@@ -77,15 +108,16 @@ async function readPayment(client: SolanaClient, bill: Bill, id: string): Promis
       return {
         signature: id,
         payer,
-        lamports: BigInt(amount),
-        time: transaction.blockTime === null ? null : Number(transaction.blockTime) * 1000,
+        amount: BigInt(amount),
+        time,
+        matched,
       }
     }
   }
   return null
 }
 
-export function useBillPayments(client: SolanaClient, record?: SavedBill) {
+export function useBillPayments(client: SolanaClient, record?: SavedBill, mint?: Address) {
   const queries = useQueryClient()
   const [poll, setPoll] = useState(false)
   useFocusEffect(
@@ -100,45 +132,54 @@ export function useBillPayments(client: SolanaClient, record?: SavedBill) {
   )
 
   return useQuery({
-    queryKey: ['bill-payments', record?.bill.id, record?.bill.to],
-    enabled: poll && !!record,
+    queryKey: ['bill-payments', record?.bill.net, record?.bill.id, record?.bill.to, mint],
+    enabled: poll && !!record && (record.bill.net === 'devnet' || !!mint),
     refetchInterval: 5000,
     staleTime: 0,
     retry: false,
     queryFn: async ({ signal }) => {
       if (!record) return []
       const { bill, createdAt } = record
-      const candidates: string[] = []
-      let before: ReturnType<typeof signature> | undefined
-      for (;;) {
-        const rows = await client.rpc
-          .getSignaturesForAddress(bill.to, {
-            commitment: 'confirmed',
-            limit: 50,
-            ...(before && { before }),
-          })
-          .send({ abortSignal: signal })
-
-        const recent = rows.filter(
-          (row) => row.blockTime === null || Number(row.blockTime) * 1000 >= createdAt - 15_000,
-        )
-        candidates.push(
-          ...recent.filter((row) => row.err === null && row.memo?.includes(memo(bill))).map((row) => row.signature),
-        )
-        if (rows.length < 50 || recent.length < rows.length) break
-        before = rows[rows.length - 1].signature
+      const ata = mint ? await tokenAccount(bill.to, mint) : undefined
+      async function list(address: Address) {
+        const matches: string[] = []
+        let before: ReturnType<typeof signature> | undefined
+        for (;;) {
+          const rows = await client.rpc
+            .getSignaturesForAddress(address, { commitment: 'confirmed', limit: 50, ...(before && { before }) })
+            .send({ abortSignal: signal })
+          const recent = rows.filter(
+            (row) => row.blockTime === null || Number(row.blockTime) * 1000 >= createdAt - 15_000,
+          )
+          matches.push(
+            ...recent.filter((row) => row.err === null && row.memo?.includes(memo(bill))).map((row) => row.signature),
+          )
+          if (rows.length < 50 || recent.length < rows.length) return matches
+          before = rows[rows.length - 1].signature
+        }
       }
+      const candidates = new Map<string, Address>()
+      const addresses = ata ? [bill.to, ata] : [bill.to]
+      const feeds = await Promise.allSettled(addresses.map(list))
+      const primary = feeds[ata ? 1 : 0]
+      if (primary.status === 'rejected' && feeds.every((feed) => feed.status === 'rejected')) throw primary.reason
+      feeds.forEach((feed, index) => {
+        if (feed.status === 'fulfilled') for (const id of feed.value) candidates.set(id, addresses[index])
+      })
       const payments = await Promise.all(
-        candidates.map(async (id) => {
-          const key = ['bill-payment', bill.id, bill.to, id]
+        [...candidates].map(async ([id, matched]) => {
+          const key = ['bill-payment', bill.net, bill.id, bill.to, id]
           const cached = queries.getQueryData<Payment>(key)
-          if (cached) return cached
-          const payment = await readPayment(client, bill, id)
+          if (cached) return { ...cached, matched }
+          const payment = await readPayment(client, bill, id, matched, ata, mint)
           if (payment) queries.setQueryData(key, payment)
           return payment
         }),
       )
-      return payments.filter((payment): payment is Payment => payment !== null)
+      const previous = queries.getQueryData<Payment[]>(['bill-payments', bill.net, bill.id, bill.to, mint]) ?? []
+      const merged = new Map(previous.map((payment) => [payment.signature, payment]))
+      for (const payment of payments) if (payment) merged.set(payment.signature, payment)
+      return [...merged.values()].sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
     },
   })
 }

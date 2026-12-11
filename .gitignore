@@ -26,6 +26,12 @@ build/
 *.keystore
 *.jks
 *.ks
+*.jceks
+*.bks
+*.p12
+*.pfx
+*.pkcs12
+keystore.properties
 credentials.json
 
 # Editor directories and files

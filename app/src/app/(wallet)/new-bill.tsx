@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { makeBill, money, saveBill } from '@/features/bills/bill'
-import { localCurrency, quote, useCurrencies, useRates } from '@/features/bills/market'
+import { localCurrency, quote, useCurrencies, useRates, useSkrMint } from '@/features/bills/market'
 import { Action, Attribution, Body, CurrencyPicker, ErrorText, Field, message } from '@/features/bills/ui'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
@@ -20,6 +20,10 @@ export default function NewBill() {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [receive, setReceive] = useState<'USDC' | 'SKR'>('USDC')
+  const net = cluster.id === 'solana:mainnet' ? 'mainnet' : cluster.id === 'solana:devnet' ? 'devnet' : undefined
+  const settle = net === 'mainnet' ? receive : 'SOL'
+  const skr = useSkrMint(settle === 'SKR')
   const cur = currency || localCurrency(currencies.data)
   const n = Number(people)
   const validTotal = /^\d{1,10}(\.\d{1,6})?$/.test(total) && Number(total) > 0
@@ -28,7 +32,7 @@ export default function NewBill() {
   let preview
   let quoteError
   try {
-    preview = ready && !rates.error ? quote({ total, cur, n }, cur, rates.data) : null
+    preview = ready && !rates.error ? quote({ total, cur, n, settle }, cur, rates.data) : null
   } catch (error) {
     quoteError = message(error)
   }
@@ -53,7 +57,18 @@ export default function NewBill() {
         value={people}
         onChangeText={setPeople}
       />
-      <Body>Receive in SOL on Devnet</Body>
+      {net === 'mainnet' ? (
+        <>
+          <Body>Receive in {receive}</Body>
+          <Action
+            title={receive === 'USDC' ? 'Receive in SKR' : 'Receive in USDC'}
+            secondary
+            onPress={() => setReceive(receive === 'USDC' ? 'SKR' : 'USDC')}
+          />
+        </>
+      ) : (
+        <Body>Receive in SOL on Devnet</Body>
+      )}
       <Field
         accessibilityLabel="Bill note"
         placeholder="Add a note (optional)"
@@ -63,44 +78,43 @@ export default function NewBill() {
       />
       {preview && (
         <Body>
-          Each person pays {money(preview.share, cur)} (≈ {preview.usdc.toFixed(2)} USDC)
+          Each person pays {money(preview.share, cur)} (≈{' '}
+          {settle === 'SOL' ? preview.usdc.toFixed(2) + ' USDC' : preview.settlement.toFixed(6) + ' ' + settle})
         </Body>
       )}
       {ready && rates.isFetching && !preview && <Body>Fetching market rates…</Body>}
       <ErrorText
         message={
           error ||
-          (!account
-            ? 'Connect a wallet first.'
-            : cluster.id !== 'solana:devnet'
-              ? 'Switch to Devnet to create a bill.'
-              : '') ||
+          (!account ? 'Connect a wallet first.' : !net ? 'Switch to Devnet or Mainnet to create a bill.' : '') ||
           currencies.error?.message ||
           rates.error?.message ||
+          (settle === 'SKR' && skr.error?.message) ||
           quoteError
         }
       />
-      {(currencies.error || rates.error) && (
+      {(currencies.error || rates.error || (settle === 'SKR' && skr.error)) && (
         <Action
           title="Retry market data"
           secondary
           onPress={() => {
             void currencies.refetch()
             if (ready) void rates.refetch()
+            if (settle === 'SKR') void skr.refetch()
           }}
         />
       )}
       <Attribution updatedAt={preview?.updatedAt} />
       <Action
         title={saving ? 'Creating bill…' : 'Create bill'}
-        disabled={!account || cluster.id !== 'solana:devnet' || !ready || !preview || saving}
+        disabled={!account || !net || !ready || !preview || saving || (settle === 'SKR' && !skr.data)}
         onPress={() => {
-          if (!account || saving) return
+          if (!account || !net || saving) return
           setSaving(true)
           setError('')
           void (async () => {
             try {
-              const bill = makeBill({ to: account.address, total, cur, n, note: note.trim() || undefined })
+              const bill = makeBill({ to: account.address, total, cur, n, net, settle, note: note.trim() || undefined })
               await saveBill(bill)
               void queries.invalidateQueries({ queryKey: ['local-bills'] })
               router.replace({ pathname: '/organizer', params: { id: bill.id } })

@@ -1,17 +1,31 @@
 import { useQuery } from '@tanstack/react-query'
 import { getLocales } from 'expo-localization'
+import { address } from '@solana/kit'
 import type { Bill } from './bill'
 import { toLamports } from './bill'
 
 const proxy = 'https://quits-proxy.deadletter.workers.dev'
 type Coin = Record<string, number | undefined>
-type Rates = { 'usd-coin'?: Coin; solana?: Coin }
+type Rates = { 'usd-coin'?: Coin; solana?: Coin; seeker?: Coin }
 
-async function market<T>(path: string, signal: AbortSignal): Promise<T> {
+export async function marketResponse<T>(path: string, signal?: AbortSignal) {
   const response = await fetch(proxy + path, { signal })
   if (!response.ok) throw new Error('CoinGecko market data is unavailable. Try again.')
-  const { data } = (await response.json()) as { data: T }
-  return data
+  return (await response.json()) as { data: T; upstreamFetchedAt?: string }
+}
+
+async function market<T>(path: string, signal?: AbortSignal) {
+  return (await marketResponse<T>(path, signal)).data
+}
+
+export function useSkrMint(enabled: boolean) {
+  return useQuery({
+    queryKey: ['coingecko', 'skr-mint'],
+    queryFn: async ({ signal }) => address((await market<{ mint: string }>('/skr-mint', signal)).mint),
+    enabled,
+    staleTime: 300_000,
+    retry: false,
+  })
 }
 
 export function useCurrencies() {
@@ -48,21 +62,26 @@ export function useRates(organizer: string, payer = organizer, enabled = true) {
 
 export type Quote = NonNullable<ReturnType<typeof quote>>
 
-export function quote(bill: Pick<Bill, 'total' | 'cur' | 'n'>, payer: string, rates?: Rates) {
+export function quote(
+  bill: Pick<Bill, 'total' | 'cur' | 'n'> & Partial<Pick<Bill, 'settle'>>,
+  payer: string,
+  rates?: Rates,
+) {
   if (!rates) return null
   const from = rates['usd-coin']?.[bill.cur]
   const to = rates['usd-coin']?.[payer]
   const solUsd = rates.solana?.usd
   const usdcAt = rates['usd-coin']?.last_updated_at
   const solAt = rates.solana?.last_updated_at
-  if (
-    [from, to, solUsd, usdcAt, solAt].some(
-      (value) => typeof value !== 'number' || !Number.isFinite(value) || value <= 0,
-    )
-  ) {
+  const usdcUsd = rates['usd-coin']?.usd
+  const skrUsd = rates.seeker?.usd
+  const skrAt = rates.seeker?.last_updated_at
+  const required = [from, to, solUsd, usdcAt, solAt, usdcUsd]
+  if (bill.settle === 'SKR') required.push(skrUsd, skrAt)
+  if (required.some((value) => typeof value !== 'number' || !Number.isFinite(value) || value <= 0)) {
     throw new Error('CoinGecko did not return every rate this bill needs.')
   }
-  const updatedAt = Math.min(usdcAt!, solAt!) * 1000
+  const updatedAt = Math.min(usdcAt!, solAt!, ...(bill.settle === 'SKR' ? [skrAt!] : [])) * 1000
   if (Date.now() - updatedAt > 600_000)
     throw new Error('CoinGecko rates are stale. Last updated ' + new Date(updatedAt).toLocaleString())
   const share = Number(bill.total) / bill.n
@@ -70,6 +89,8 @@ export function quote(bill: Pick<Bill, 'total' | 'cur' | 'n'>, payer: string, ra
   return {
     share,
     usdc,
+    usd: usdc * usdcUsd!,
+    settlement: bill.settle === 'SKR' ? (usdc * usdcUsd!) / skrUsd! : usdc,
     payerAmount: usdc * to!,
     lamports: toLamports(usdc / solUsd!),
     solUsd: solUsd!,

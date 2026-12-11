@@ -28,6 +28,17 @@ function getRoute(path, search) {
       if (params.length !== 1 || !mint || !mintPattern.test(mint)) return null
       return { path: '/onchain/networks/solana/tokens/' + mint + '/pools', ttl: 300 }
     }
+    case '/skr-mint':
+      return params.length ? null : {
+        path: '/coins/seeker?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false',
+        ttl: 300,
+      }
+    case '/wallet-pnl': {
+      const owner = search.get('owner')
+      return params.length === 1 && owner && mintPattern.test(owner)
+        ? { path: '/onchain/wallets/' + owner + '/pnl?networks=solana', ttl: 300 }
+        : null
+    }
     default:
       return undefined
   }
@@ -119,10 +130,18 @@ export default {
         signal: controller.signal,
       })
       time = upstreamTime(url.pathname, {}, upstream.headers)
-      if (!upstream.ok) return error(502, 'CoinGecko could not serve this request', time)
-      const data = await upstream.json()
+      const upstreamFetchedAt = new Date().toISOString()
+      if (!upstream.ok) {
+        return error(502, 'CoinGecko could not serve this request', { ...time, upstreamFetchedAt, upstreamStatus: upstream.status })
+      }
+      let data = await upstream.json()
       time = upstreamTime(url.pathname, data, upstream.headers)
-      const response = Response.json({ data, ...time }, {
+      if (url.pathname === '/skr-mint') {
+        const mint = data.platforms?.solana
+        if (typeof mint !== 'string' || !mintPattern.test(mint)) return error(502, 'CoinGecko did not return a Solana mint', time)
+        data = { id: data.id, mint }
+      }
+      const response = Response.json({ data, ...time, upstreamFetchedAt }, {
         headers: { 'Cache-Control': 'public, max-age=' + route.ttl },
       })
       ctx.waitUntil(caches.default.put(cacheKey, response.clone()).catch(() => {}))

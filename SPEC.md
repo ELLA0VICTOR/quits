@@ -137,9 +137,9 @@ A tiny server we control, holding the key as a secret.
 |---|---|---|
 | `GET /rates?cur=ngn,eur,usd,kes` | `/simple/price?ids=usd-coin,solana,seeker&vs_currencies=...&include_last_updated_at=true` | Converting the share between the organizer's currency, the payer's currency and USDC/SOL/SKR. VERIFY `seeker` is SKR's CoinGecko ID. |
 | `GET /currencies` | `/simple/supported_vs_currencies` | The currency picker on "New bill" |
-| `GET /token-prices?mints=a,b,c` | `/onchain/simple/networks/solana/token_price/{addresses}` | Live price for every token the payer holds. Keep `last_trade_timestamp` or equivalent freshness field if returned (VERIFY field name). |
+| `GET /token-prices?mints=a,b,c` | `/onchain/simple/networks/solana/token_price/{addresses}` | Live prices for held tokens. Preserve any `last_trade_timestamp` CoinGecko returns and include the proxy's upstream fetch time. |
 | `GET /token-pools?mint=a` | `/onchain/networks/solana/tokens/{address}/pools` | Top pool liquidity (`reserve_in_usd`) for the slippage-safety check |
-| `GET /wallet-pnl?owner=...` | Solana wallet PnL endpoint (**VERIFY the exact path in the docs; it exists per the hackathon brief**) | "You're up/down on this token", used in ranking. If the endpoint isn't available on our key, the ranking runs without PnL and says so. |
+| `GET /wallet-pnl?owner=...` | `/onchain/wallets/{address}/pnl?networks=solana` | Per-token unrealized PnL used in ranking when CoinGecko returns it. If it is unavailable, the ranking says "Profit/loss unavailable". |
 | `GET /skr-mint` | `/coins/seeker` → `platforms.solana` | Get SKR's mint address from CoinGecko instead of hardcoding it (VERIFY ID) |
 | `GET /rank?owner=...&shareUsdc=...` | Combines the above server-side | Returns the ranked token list with reasons (section 7) |
 
@@ -154,12 +154,12 @@ Wallet holdings (mainnet) come from RPC `getParsedTokenAccountsByOwner` (SPL Tok
 Shown on the pay screen as cards, best first, each with a one-line reason. This is the CoinGecko-driven decision, so make the reasons concrete and honest.
 
 For each token the payer holds on mainnet:
-1. **Exclude** if: no CoinGecko price; price older than 10 minutes (show "Stale price, last trade 2h ago"); value held < share × 1.05; top pool `reserve_in_usd` < 20 × share ("Pool too thin for this payment"); or Jupiter quote price impact > 1% (checked when the user taps the card).
+1. **Exclude** if: no CoinGecko price; value held < share × 1.05; top pool `reserve_in_usd` < 20 × share ("Pool too thin for this payment"); or Jupiter quote price impact > 1% (checked when the user taps the card). CoinGecko documents no query flag for a trade timestamp and the Analyst responses omit it, so there is no trade-age exclusion.
 2. **Score** the rest:
    - Settle token itself (e.g. USDC when settling in USDC): best, "No swap needed".
    - If PnL is available: tokens in profit rank above tokens at a loss ("You're up 18% on JUP" / "You're down 30% on BONK, paying with it locks in the loss").
    - Then deeper liquidity first.
-3. Show for each card: token, amount to pay, USD value, reason, price timestamp, CoinGecko attribution.
+3. Show for each card: token, amount to pay, USD value, reason, the proxy's upstream fetch time labelled "Price fetched", and CoinGecko attribution. This time records when the proxy received the response.
 
 Never invent PnL. If the PnL call fails, hide the PnL reason and show "Profit/loss unavailable".
 
@@ -171,13 +171,13 @@ Never invent PnL. If the PnL call fails, hide the PnL reason and show "Profit/lo
 One transaction: `SystemProgram.transfer(payer → organizer, lamports)` + `Memo("quits:<id>")`. Signed and sent through MWA `signAndSendTransactions` inside `transact()`. Confirm, then show the receipt with an explorer link (`?cluster=devnet`).
 
 ### Mainnet payment (swap into exact USDC/SKR for the organizer)
-- Get a quote from Jupiter's public API with **ExactOut** for `shareUsdc` of the settle mint (VERIFY current base URL and the free tier; e.g. `https://lite-api.jup.ag/swap/v1/quote` with `swapMode=ExactOut`).
+- Get an **ExactOut** quote from `https://api.jup.ag/swap/v1/quote` for the exact settlement amount. Jupiter offers keyless access at 0.5 requests per second and a free API key plan at 1 request per second.
 - Use `/swap-instructions` (not `/swap`) so we can compose one transaction:
   1. `createAssociatedTokenAccountIdempotent` for the organizer's settle-token ATA (payer pays the rent if it doesn't exist),
   2. Jupiter's setup + swap + cleanup instructions with `destinationTokenAccount` = organizer's ATA,
   3. `Memo("quits:<id>")`.
 - Build a v0 transaction with Jupiter's address lookup tables. Sign and send through MWA.
-- If ExactOut has no route for that token, fall back to ExactIn sized from the quote with 0.5% headroom, and show the payer the exact amount the organizer will receive before signing.
+- If ExactOut has no route for that token, size an ExactIn swap from the quote with 0.5% headroom. Swap into the payer's settlement ATA and transfer the exact amount to the organizer in the same transaction, leaving any excess with the payer. Only offer the quote if its minimum covers the bill. Show the organizer's exact amount before signing.
 - If the payer already holds the settle token, skip Jupiter: plain SPL `transferChecked` + memo.
 
 Always show a confirm sheet before signing: you pay X TOKEN (~ amount in your currency), organizer receives Y USDC, network fee estimate, price timestamp.

@@ -5,11 +5,13 @@ import {
   appendTransactionMessageInstructions,
   assertIsTransactionMessageWithSingleSendingSigner,
   compileTransactionMessage,
+  compressTransactionMessageUsingAddressLookupTables,
   createTransactionMessage,
   getBase58Decoder,
   getBase64Decoder,
   getCompiledTransactionMessageEncoder,
   type Instruction,
+  type AddressesByLookupTableAddress,
   type Lamports,
   lamports,
   pipe,
@@ -48,23 +50,28 @@ export async function prepareWalletTransaction({
   getTransactionSigner,
   instructions,
   amount = lamports(0n),
+  lookupTables = {},
 }: {
   payer: Address
   client: SolanaClient
   getTransactionSigner: (address: Address, minContextSlot: bigint) => TransactionSendingSigner
   instructions: (signer: TransactionSendingSigner) => Instruction[]
   amount?: Lamports
+  lookupTables?: AddressesByLookupTableAddress
 }) {
   const {
     context: { slot: minContextSlot },
     value: latestBlockhash,
   } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
   const transactionSigner = getTransactionSigner(payer, minContextSlot)
-  const message = pipe(
-    createTransactionMessage({ version: 0 }),
-    (transactionMessage) => setTransactionMessageFeePayerSigner(transactionSigner, transactionMessage),
-    (transactionMessage) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, transactionMessage),
-    (transactionMessage) => appendTransactionMessageInstructions(instructions(transactionSigner), transactionMessage),
+  const message = compressTransactionMessageUsingAddressLookupTables(
+    pipe(
+      createTransactionMessage({ version: 0 }),
+      (transactionMessage) => setTransactionMessageFeePayerSigner(transactionSigner, transactionMessage),
+      (transactionMessage) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, transactionMessage),
+      (transactionMessage) => appendTransactionMessageInstructions(instructions(transactionSigner), transactionMessage),
+    ),
+    lookupTables,
   )
 
   assertIsTransactionMessageWithSingleSendingSigner(message)
@@ -88,6 +95,9 @@ export async function prepareWalletTransaction({
   return {
     fee,
     async send() {
+      const height = await client.rpc.getBlockHeight({ commitment: 'confirmed' }).send()
+      if (height + 12n >= latestBlockhash.lastValidBlockHeight)
+        throw new Error('The payment review expired. Review the payment again.')
       const signatureBytes = await signAndSendTransactionMessageWithSigners(message)
       const signature = getBase58Decoder().decode(signatureBytes)
       if (!signature) throw new Error('Transaction submitted but no signature was returned by the wallet adapter.')

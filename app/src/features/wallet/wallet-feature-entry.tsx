@@ -23,7 +23,7 @@ export function WalletFeatureEntry() {
           <View className="gap-3">
             <Action
               title="New bill"
-              disabled={cluster.id !== 'solana:devnet'}
+              disabled={cluster.id !== 'solana:devnet' && cluster.id !== 'solana:mainnet'}
               onPress={() => router.push('/new-bill')}
             />
             <Action title="Scan to pay" secondary onPress={() => router.push('/scan')} />

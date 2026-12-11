@@ -2,15 +2,17 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { type Address, isAddress, lamports, type Lamports } from '@solana/kit'
 import { fromByteArray, toByteArray } from 'react-native-quick-base64'
 
+export type Settlement = 'SOL' | 'USDC' | 'SKR'
+
 export type Bill = {
   v: 1
   id: string
   to: Address
-  net: 'devnet'
+  net: 'devnet' | 'mainnet'
   total: string
   cur: string
   n: number
-  settle: 'SOL'
+  settle: Settlement
   note?: string
 }
 
@@ -48,8 +50,8 @@ export function validateBill(value: Partial<Bill> | undefined): Bill {
     !/^[A-Za-z0-9_-]{8}$/.test(value.id) ||
     typeof value.to !== 'string' ||
     !isAddress(value.to) ||
-    value.net !== 'devnet' ||
-    value.settle !== 'SOL' ||
+    (value.net !== 'devnet' && value.net !== 'mainnet') ||
+    (value.net === 'devnet' ? value.settle !== 'SOL' : value.settle !== 'USDC' && value.settle !== 'SKR') ||
     typeof value.total !== 'string' ||
     !/^\d{1,10}(\.\d{1,6})?$/.test(value.total) ||
     Number(value.total) <= 0 ||
@@ -67,18 +69,18 @@ export function validateBill(value: Partial<Bill> | undefined): Bill {
     v: 1,
     id: value.id,
     to: value.to,
-    net: 'devnet',
+    net: value.net,
     total: value.total,
     cur: value.cur,
     n: value.n,
-    settle: 'SOL',
+    settle: value.settle!,
     note: value.note,
   }
 }
 
-export function makeBill(fields: Pick<Bill, 'to' | 'total' | 'cur' | 'n' | 'note'>): Bill {
+export function makeBill(fields: Pick<Bill, 'to' | 'total' | 'cur' | 'n' | 'note' | 'net' | 'settle'>): Bill {
   const id = base64url(crypto.getRandomValues(new Uint8Array(6)))
-  return validateBill({ ...fields, v: 1, id, net: 'devnet', settle: 'SOL' })
+  return validateBill({ ...fields, v: 1, id })
 }
 
 export async function readBills(): Promise<SavedBill[]> {
@@ -99,9 +101,20 @@ export function money(value: number, currency: string) {
 }
 
 export function sol(value: bigint) {
-  const whole = value / 1_000_000_000n
-  const remainder = (value % 1_000_000_000n).toString().padStart(9, '0').replace(/0+$/, '')
-  return whole.toString() + (remainder ? '.' + remainder : '') + ' SOL'
+  return units(value, 9) + ' SOL'
+}
+
+export function units(value: bigint, decimals: number) {
+  const base = 10n ** BigInt(decimals)
+  const whole = value / base
+  const remainder = (value % base).toString().padStart(decimals, '0').replace(/0+$/, '')
+  return whole.toString() + (remainder ? '.' + remainder : '')
+}
+
+export function toAtomic(amount: number, decimals: number) {
+  const value = Math.round(amount * 10 ** decimals)
+  if (!Number.isSafeInteger(value) || value <= 0) throw new Error('The token amount is outside the supported range.')
+  return BigInt(value)
 }
 
 export function toLamports(amount: number): Lamports {
@@ -110,6 +123,6 @@ export function toLamports(amount: number): Lamports {
   return lamports(BigInt(value))
 }
 
-export function explorer(signature: string) {
-  return 'https://explorer.solana.com/tx/' + signature + '?cluster=devnet'
+export function explorer(signature: string, network: Bill['net'] = 'devnet') {
+  return 'https://explorer.solana.com/tx/' + signature + (network === 'devnet' ? '?cluster=devnet' : '')
 }

@@ -143,3 +143,107 @@ The public devnet RPC returned the following to `getSignatureStatuses`. [Solana 
   "id": 1
 }
 ```
+## Phase 2 API verification
+
+### Token price timestamps
+
+The [CoinGecko token price reference](https://docs.coingecko.com/reference/onchain-simple-price) documents `last_trade_timestamp` as a response field. Its query options cover market cap, daily volume and price change, total reserves, and inactive pools. There is no documented timestamp flag. The live Analyst response below omitted the trade timestamp. Ranking no longer applies a ten-minute trade-age cutoff. Each card labels the proxy's recorded time of the upstream response as **Price fetched**. Cache hits retain that time.
+
+`GET /token-prices?mints=So11111111111111111111111111111111111111112` returned HTTP 200. Relevant fields follow.
+
+```json
+{
+  "data": {"data": {"type": "simple_token_price", "attributes": {"token_prices": {"So11111111111111111111111111111111111111112": "56.969901772741974745418041137"}}}},
+  "upstreamTimestamp": "2026-12-11T19:24:47.000Z",
+  "upstreamTimestampSource": "upstream-http-date",
+  "upstreamFetchedAt": "2026-12-11T19:24:47.633Z"
+}
+```
+
+### Wallet PnL and SKR
+
+The Analyst key returned HTTP 200 for `GET /onchain/wallets/{address}/pnl?networks=solana` through `/wallet-pnl`. The fresh test wallet's response has no token observations. Quits ranks using available per-mint `unrealized_pnl_usd` from `token_stats`, with **Profit/loss unavailable** when it has no displayable token PnL. [CoinGecko wallet PnL reference](https://docs.coingecko.com/reference/wallet-pnl)
+
+```json
+{
+  "data": {"data": {"id": "4Rv9ZpohQF5KVSTxAWHLj4JhSUcVKRksXHyCSS9ZDv5B", "type": "wallet_pnl", "attributes": {"wallet_address": "4Rv9ZpohQF5KVSTxAWHLj4JhSUcVKRksXHyCSS9ZDv5B", "total_realized_pnl_usd": 0, "total_unrealized_pnl_usd": 0, "total_tokens": 0, "networks": [], "token_stats": []}}},
+  "upstreamTimestamp": "2026-12-11T19:24:49.000Z",
+  "upstreamTimestampSource": "upstream-http-date",
+  "upstreamFetchedAt": "2026-12-11T19:24:49.154Z"
+}
+```
+
+A second mainnet PnL request for `DmxEUYwgTX2qYnsf29LXBBScxYkKp1yn1Doodqf95SP7` returned 2,291 traded tokens, with per-mint rows under `token_stats`. One observed row included these fields. A null unrealized value is treated as unavailable for that token.
+
+```json
+{"network":"solana","address":"HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr","symbol":"EURC","realized_pnl_usd":"1243526.4544013793448","unrealized_pnl_usd":null}
+```
+
+`GET /skr-mint` returned HTTP 200 with the `platforms.solana` mint selected from `GET /coins/seeker`. A mainnet `getMultipleAccounts` call confirmed both SKR and USDC are SPL Token mints with six decimals. [CoinGecko coin-by-ID reference](https://docs.coingecko.com/reference/coins-id)
+
+```json
+{
+  "data": {"id": "seeker", "mint": "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3"},
+  "upstreamTimestamp": "2026-12-11T19:24:46.000Z",
+  "upstreamTimestampSource": "upstream-http-date",
+  "upstreamFetchedAt": "2026-12-11T19:24:46.417Z"
+}
+```
+
+### Jupiter
+
+`https://api.jup.ag/swap/v1` served both requests below over keyless access. Jupiter documents 0.5 requests per second in keyless mode and 1 request per second with a free API key. [Jupiter pricing](https://developers.jup.ag/pricing) · [Swap instructions reference](https://developers.jup.ag/docs/api-reference/swap/v1/swap-instructions)
+
+```json
+{"inAmount":"17831181","outAmount":"1000000","otherAmountThreshold":"17920337","swapMode":"ExactOut"}
+```
+
+`POST /swap-instructions` returned HTTP 200 for that quote and included the organizer's destination ATA in the swap instruction. Selected observed fields follow.
+
+```json
+{"transactionVersion":0,"addressLookupTableAddresses":["FnEtUQVmzAWZ96CBUEeHb3QDPuTU5bMMm3j5d7oTekVB"]}
+```
+
+Unsigned mainnet `simulateTransaction` checks returned `err: null` for both v0 compositions. Each would credit the organizer ATA `3UGWpBLnEtAamWRCyKANMboXwnu9f16aHDiMSYHWKDcf` exactly `1000000` base units. Memo logged success for `quits:DryRun01` (ExactOut) and `quits:DryRun02` (ExactIn). The ExactIn quote returned `1005204` base units, with the excess going to the payer ATA. Both calls were simulations.
+
+### Mainnet tracker and Seeker Genesis Token
+
+`getSignaturesForAddress` indexes each address referenced in the transaction's account keys. For the live USDC transfer below, the recipient ATA matched and the owner did not appear in the transaction. Quits polls both feeds, deduplicates signatures and checks the bill memo plus the balance change of the expected settlement ATA. [Solana signature history reference](https://solana.com/developers/docs/rpc/http/getsignaturesforaddress)
+
+```json
+{"signature":"UuCL7drets6S9GikB2up6yNV3VGNLv6yjrhG9fS82C3LoKcwGXFKBQq3bJHrhArvgW1fe2agWvEXB7sdM9zG1Ei","owner":"BkXrj444oWBhAioMoEN3q5EqkEr8Wbu7WZytSfCFLsdS","ata":"F2jSkVVfkWyk4vapVCAe2jaaPSCkMYTAcSejd57g1T7Q","ownerInTx":false,"ownerMatch":false,"ataMatch":true,"receivedAtomic":"10098998"}
+```
+
+The app uses the official package `@solana-mobile/skr-genesis-token`, with `hasSeekerGenesisToken(mainnetRpc, address)` for read-only badges. A live call with the organizer test address `x7U1A8m5pT1bUG3SzUq5Ru7Eeuz8rQCz8G9aJMyWcvF` returned `false`. [Solana Mobile SGT package](https://github.com/solana-mobile/skr-js/tree/main/packages/skr-genesis-token#readme)
+
+### Payer confirmation
+
+The confirmation check retries RPC errors and pending responses with exponential backoff for up to 30 seconds. In a retry check that injected three network errors, the fourth request looked up the Phase 1 Devnet signature on-chain and confirmed it after 5.9 seconds. A submitted receipt retains the signature and can be rechecked without sending another payment.
+
+The Phase 2 `x86_64` emulator APK was also tested against a Devnet bill created with the Phase 1 app. Fake Wallet submitted the payment through MWA and Quits showed the confirmed receipt. [Devnet transaction](https://explorer.solana.com/tx/52Grs64WyvVpP9EKBnyk8QDjPh2w4uMV9vy5zBcnfJYDm7DDVf8PkM2mUkLDrVQdZh8nPk6vDiG1TwYEAr8Bjt3W?cluster=devnet)
+
+### Phase 2 mainnet gate
+
+The organizer created a $2 USD bill for two people on emulator A. Emulator B opened the native link decoded from the organizer's QR. The funded payer reviewed an ExactOut SOL payment for **1.000296 USDC**, the CoinGecko conversion of its $1.00 share at review time. Fake Wallet signed and submitted one v0 transaction through MWA. The payer showed **Payment confirmed**, and the organizer showed **2 of 2 paid** and **Paid 1.000296 USDC**.
+
+Mainnet RPC returned the following finalized result. Both signature feeds contained the payment. The tracker deduplicated it and recorded the organizer ATA as the match.
+
+```json
+{
+  "signature": "ympszbQzQ3S2BPN4MG944HB3bHPkF5eR8D6M5eBZBp8KyCMpcfeAWTQiCazUZYaUCxCmzCXDV3VLGR1jLdzh1P4",
+  "slot": 480332235,
+  "confirmationStatus": "finalized",
+  "memo": "[14] quits:moj84CuM",
+  "version": 0,
+  "payer": "4Rv9ZpohQF5KVSTxAWHLj4JhSUcVKRksXHyCSS9ZDv5B",
+  "organizer": "x7U1A8m5pT1bUG3SzUq5Ru7Eeuz8rQCz8G9aJMyWcvF",
+  "matchedAta": "3UGWpBLnEtAamWRCyKANMboXwnu9f16aHDiMSYHWKDcf",
+  "ownerMatch": true,
+  "ataMatch": true,
+  "usdcReceivedBaseUnits": "1000296",
+  "payerBalanceAfterLamports": "34375967",
+  "networkFeeLamports": "74429"
+}
+```
+
+The swap consumed 0.017840654 SOL. The network fee was 0.000074429 SOL. The payer funded two USDC token accounts at 0.000754475 SOL each. The confirmation sheet showed the organizer's account deposit, and Jupiter also created an empty payer USDC ATA at `BkpYE19LvE5qsVqvHXsvq6fy67pbem9K9Hk3vUQt9BUW`. The payer retained 0.034375967 SOL, plus the deposit held in its new token account. The organizer's live rate preview refreshed after signing and its payment row showed the actual credited amount.
