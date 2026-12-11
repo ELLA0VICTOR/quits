@@ -1,0 +1,117 @@
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'expo-router'
+import { useState } from 'react'
+import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { makeBill, money, saveBill } from '@/features/bills/bill'
+import { localCurrency, quote, useCurrencies, useRates } from '@/features/bills/market'
+import { Action, Attribution, Body, CurrencyPicker, ErrorText, Field, message } from '@/features/bills/ui'
+import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+
+export default function NewBill() {
+  const router = useRouter()
+  const queries = useQueryClient()
+  const { account } = useMobileWallet()
+  const { cluster } = useAppCluster()
+  const currencies = useCurrencies()
+  const [total, setTotal] = useState('')
+  const [currency, selectCurrency] = useState('')
+  const [people, setPeople] = useState('2')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const cur = currency || localCurrency(currencies.data)
+  const n = Number(people)
+  const validTotal = /^\d{1,10}(\.\d{1,6})?$/.test(total) && Number(total) > 0
+  const ready = validTotal && Number.isInteger(n) && n >= 2 && n <= 20 && currencies.data?.includes(cur) === true
+  const rates = useRates(cur, cur, ready)
+  let preview
+  let quoteError
+  try {
+    preview = ready && !rates.error ? quote({ total, cur, n }, cur, rates.data) : null
+  } catch (error) {
+    quoteError = message(error)
+  }
+
+  return (
+    <ShellUiPage>
+      <Body>Total amount</Body>
+      <Field
+        accessibilityLabel="Total amount"
+        keyboardType="decimal-pad"
+        placeholder="0.00"
+        value={total}
+        onChangeText={(value) => setTotal(value.replace(',', '.'))}
+      />
+      <CurrencyPicker value={cur} currencies={currencies.data} onSelect={selectCurrency} />
+      <Body>People splitting the bill, including you</Body>
+      <Field
+        accessibilityLabel="Number of people"
+        keyboardType="number-pad"
+        placeholder="2 to 20"
+        maxLength={2}
+        value={people}
+        onChangeText={setPeople}
+      />
+      <Body>Receive in SOL on Devnet</Body>
+      <Field
+        accessibilityLabel="Bill note"
+        placeholder="Add a note (optional)"
+        maxLength={40}
+        value={note}
+        onChangeText={setNote}
+      />
+      {preview && (
+        <Body>
+          Each person pays {money(preview.share, cur)} (≈ {preview.usdc.toFixed(2)} USDC)
+        </Body>
+      )}
+      {ready && rates.isFetching && !preview && <Body>Fetching market rates…</Body>}
+      <ErrorText
+        message={
+          error ||
+          (!account
+            ? 'Connect a wallet first.'
+            : cluster.id !== 'solana:devnet'
+              ? 'Switch to Devnet to create a bill.'
+              : '') ||
+          currencies.error?.message ||
+          rates.error?.message ||
+          quoteError
+        }
+      />
+      {(currencies.error || rates.error) && (
+        <Action
+          title="Retry market data"
+          secondary
+          onPress={() => {
+            void currencies.refetch()
+            if (ready) void rates.refetch()
+          }}
+        />
+      )}
+      <Attribution updatedAt={preview?.updatedAt} />
+      <Action
+        title={saving ? 'Creating bill…' : 'Create bill'}
+        disabled={!account || cluster.id !== 'solana:devnet' || !ready || !preview || saving}
+        onPress={() => {
+          if (!account || saving) return
+          setSaving(true)
+          setError('')
+          void (async () => {
+            try {
+              const bill = makeBill({ to: account.address, total, cur, n, note: note.trim() || undefined })
+              await saveBill(bill)
+              void queries.invalidateQueries({ queryKey: ['local-bills'] })
+              router.replace({ pathname: '/organizer', params: { id: bill.id } })
+            } catch (error) {
+              setError(message(error))
+            } finally {
+              setSaving(false)
+            }
+          })()
+        }}
+      />
+    </ShellUiPage>
+  )
+}

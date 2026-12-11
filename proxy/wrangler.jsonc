@@ -1,0 +1,13 @@
+{
+  "name": "quits-proxy",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "IP_LIMIT", "class_name": "IpLimit" }]
+  },
+  "exports": {
+    "IpLimit": { "type": "durable-object", "storage": "sqlite" }
+  }
+}
