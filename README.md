@@ -33,7 +33,7 @@ Quits uses the official Expo template and Mobile Wallet Adapter for wallet conne
 
 ## Screenshots
 
-<img src="docs/screenshots/new-bill.png" alt="New bill showing the split preview and CoinGecko attribution" width="320"> <img src="docs/screenshots/organizer.png" alt="Organizer bill with its QR code and payment progress" width="320">
+<img src="docs/screenshots/new-bill.png" alt="New bill showing the split preview and CoinGecko attribution" width="320"> <img src="docs/screenshots/organizer.png" alt="Organizer bill with its QR code and payment progress" width="320"> <img src="docs/screenshots/devnet-receipt.png" alt="Confirmed Devnet payment from the signed release APK" width="320">
 
 ## Local setup
 

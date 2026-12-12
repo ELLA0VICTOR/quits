@@ -285,3 +285,12 @@ lib/x86_64/libQuickCrypto.so   129 literal matches, 129 OpenSSL identifiers
 Standalone credential-shaped matches: 0
 Unverified literal matches: 0
 ```
+
+### Phase 3 clean-room checks
+
+1. Created a new Android 35 x86_64 emulator, `Quits_Phase3_CleanRoom`. Before Quits installation, Fake Wallet was its only third-party app.
+2. Installed the official `fakewallet-v1-release.apk` from the Solana Mobile release page. Its SHA-256 matched the published digest.
+3. Downloaded Quits from the APK URL in the published README, confirmed the SHA-256 above, and installed `0.3.0` successfully. The scan of that same downloaded file reproduced the 258 OpenSSL strings and zero standalone credential-shaped matches.
+4. Quits opened in Devnet and authorized the fresh Fake Wallet through MWA. The in-app RPC airdrop attempt showed the faucet fallback. After receiving 5 Devnet SOL, the payer opened the published README demo link, signed through Fake Wallet, and saw **Payment confirmed** in Quits. The transaction finalized at slot `532298860` with memo `quits:-hDS_zd_`, an organizer credit of `1719339` lamports (0.001719339 SOL), and a fee of `5000` lamports. [Funding transaction](https://explorer.solana.com/tx/45Qd4FkKfRYX7yMGoLvtjPkdwFTPC3hD2SQoXwmfFZM1ddriEa3MdokMJeXHKBjweM5S55xCvb151Kr2kZdsGzRY?cluster=devnet) · [Devnet payment](https://explorer.solana.com/tx/Pa6GFaCqsQHYaAdwUHsPdVxJh6jGmhqP3YXNJMH7fk8zvhXZCJ1n9vDXfVWB8UbYS4xa9sXXvZc9WhXJ8DRSuoh?cluster=devnet) · [Solana Devnet airdrop guidance](https://solana.com/developers/cookbook/development/airdrops-and-faucets)
+5. The organizer's bill on a second emulator went from **1 of 20 paid** to **2 of 20 paid**, with the row **Paid 0.001719339 SOL**. Android posted **Payment received** with the same amount, and the notification tag contained the exact payment signature. The organizer used the same Phase 3 build signed with its existing debug key to retain the demo bill.
+6. The release APK's literal `CG-` scan returned the 258 OpenSSL object identifiers detailed above. The APK, repository tree, and Git history had zero CoinGecko credential-shaped matches. The literal empty-output criterion remains unmet. [GitHub release](https://github.com/ELLA0VICTOR/quits/releases/tag/v0.3.0)
