@@ -344,3 +344,24 @@ Git patch history matches      0
 ```
 
 **Jupiter `priceImpactPct` is a fraction.** The quote reference gives the type (string) without a unit. Live ExactIn SOL→USDC quotes: 20,000 SOL returned `0.00385` with a measured 0.445% price drop against a 0.01 SOL quote; 200,000 SOL returned `0.03298` with a measured 3.36% drop. Quits skips a token above `0.01` (1%). A $20 ExactIn quote for `4hyEfsqysJ6G4HzKdpu47fKfvjeptDohyMvoAL1aGRAV` returned `0.018354`, so that token would be skipped. [Raw quotes](audit/jupiter-impact.jsonl) · [$20 quotes](audit/jupiter-exactin-20usd.jsonl) · [Jupiter quote reference](https://developers.jup.ag/docs/api-reference/swap/quote)
+
+### v0.5.0 release APK (redesign)
+
+Version `0.5.0` (code 5) ships `arm64-v8a` and `x86_64`. Signed with the same `CN=Quits Android Release` certificate as v0.3.0 and v0.4.0, SHA-256 digest `de6aab23e0f07e0f0ebe85b84501d4203b53ada3490883fee82e4f5d7c484245`; Android accepted it as an in-place upgrade over v0.4.0. APK SHA-256 `3df91485b51926e6d9b1c5225e97f3ab582c059bf253e661501c4131289a7a07`.
+
+### v0.5.0 pre-release checks, December 13
+
+These ran on the locally built, signed APK before publishing. Repeat steps 1 and 3 with the file downloaded from the GitHub release once it is published.
+
+1. Payer emulator: removed every Quits package, kept Fake Wallet, installed v0.5.0. Organizer emulator: installed v0.5.0 over v0.4.0; the wallet session and saved bills survived the upgrade.
+2. Connected through MWA on the fresh install. The in-app airdrop was refused by the public Devnet RPC and Quits showed the faucet fallback.
+3. Created a new 20-person demo bill (`paqw3iJf`, $2.00, $0.10 each) so judges do not exhaust the old 4-person bill, opened it on the payer, and signed once in Fake Wallet. Quits showed **You're quits.** The transaction finalized at slot `532430410` with memo `quits:paqw3iJf`, a transfer of `1754233` lamports, and a `5000` lamport fee. [Devnet transaction](https://explorer.solana.com/tx/4gRgsTB73JZsrHC5wzawi1KeFokJRfBpCJy5rV2vfW7NJJAzG7CevJKqzvZfNrqiiopGEG7trhY8ALnPpMQRft3J?cluster=devnet)
+4. The organizer's bill advanced to **2 of 20 paid** with the payment row for **0.001754233 SOL**, and Android posted **Payment received**.
+5. Two earlier attempts failed inside Fake Wallet at "send to cluster" (`Failed submitting transactions via RPC`) while two emulators polled the public Devnet RPC from one IP. Nothing reached the chain; Quits showed its submit error each time and the retry succeeded.
+6. Credential-shaped scan:
+
+```text
+Signed APK matches             0
+Tracked repository matches     0
+Git patch history matches      0
+```

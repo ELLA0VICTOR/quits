@@ -36,15 +36,15 @@
 The signed Android release supports `arm64-v8a` and `x86_64`. The judge flow uses Devnet SOL and Fake Wallet.
 
 1. Install [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on an Android emulator, then install the [Quits APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.0/quits-v0.5.0.apk).
-2. Open Quits, leave the network on **Devnet**, and select **Connect Wallet**. Authorize Quits in Fake Wallet.
-3. Select **Airdrop 1 Devnet SOL**. If Quits shows the faucet fallback, select **Open Solana Faucet**, paste the public address Quits copied, and request Devnet SOL. Return to Quits and refresh your balance.
-4. Open **Scan to pay**, paste the demo link, and select **Open bill link**. Select **Pay with SOL**, review the amounts, and select **Sign and pay**.
+2. Open Quits, leave the network on **Devnet**, and select **Connect wallet**. Authorize Quits in Fake Wallet.
+3. Under **Devnet tools**, select **Airdrop SOL**. If the Devnet RPC refuses, select **Faucet**: Quits copies your address and opens the Solana Faucet. Paste it, request Devnet SOL, return to Quits and refresh your balance.
+4. Copy the demo link below, open **Scan to pay**, select **Paste**, and Quits opens the bill. Select **Pay $0.10 with SOL**, review the amounts, and select **Sign and pay**.
 5. Authorize the transaction in Fake Wallet and send it to **Devnet**. Quits shows a receipt with the confirmed signature and an Explorer link.
 
 **Devnet demo bill**
 
 ```text
-quits://bill?d=eyJ2IjoxLCJpZCI6Iko1eVF6RkhDIiwidG8iOiIyWnVOZFBlbTNVeGZqOVpNRXZ4NXJQQmI1d01aM3VvbjVXVXZENmJNcDhRNiIsIm5ldCI6ImRldm5ldCIsInRvdGFsIjoiMC40MCIsImN1ciI6InVzZCIsIm4iOjQsInNldHRsZSI6IlNPTCIsIm5vdGUiOiJEaW5uZXIsIHRhYmxlIDYiLCJpc3N1ZWRBdCI6MTc5NzA5MTQ4MjcxOX0
+quits://bill?d=eyJ2IjoxLCJpZCI6InBhcXczaUpmIiwidG8iOiIyWnVOZFBlbTNVeGZqOVpNRXZ4NXJQQmI1d01aM3VvbjVXVXZENmJNcDhRNiIsIm5ldCI6ImRldm5ldCIsInRvdGFsIjoiMiIsImN1ciI6InVzZCIsIm4iOjIwLCJzZXR0bGUiOiJTT0wiLCJub3RlIjoiRGlubmVyLCB0YWJsZSA2IiwiaXNzdWVkQXQiOjE3OTcxMTg0NTc5NDd9
 ```
 
 To watch payment tracking on two devices, create a Devnet bill on the organizer device and scan its QR or paste its link on the payer device. Keep the organizer's bill open and enable payment alerts to see the update and local notification.
@@ -208,7 +208,7 @@ On Vercel, import this repository and select **`web`** as the Root Directory. Us
 | --- | --- |
 | Exact USDC settlement | [Mainnet transaction](https://explorer.solana.com/tx/3bQc6zF3aHrQyYrLP7kf6rzku78ebv5zkz5EZsa3RVtr94dSsG32iWYqPcyVhgGxGvXxFirY3SeTo1kjJL97LXQ1) credited **1.000000 USDC**. |
 | Exact SKR settlement | [Mainnet transaction](https://explorer.solana.com/tx/3h2UxUmMLrCvFUVFapGvDqVv4xShGEjndu1CMY3yFvJq822AnGPb8my8qHbjm84XQUyr4pCbSfYvT5RTvRhWWrdV) credited **98.969552 SKR**. |
-| Clean-room payment | [Devnet transaction](https://explorer.solana.com/tx/2Wq7iZkD7k5zQNxoaZWuPBKnjwU8FRdt7KB5DztYXXC1Rhk7vR16EKsASEAJF2TnvUp4DYkV8LeN9c9bA8rqFjEY?cluster=devnet) confirmed on the fresh payer, updated the organizer's bill, and triggered the Android notification. |
+| Clean-install payment (v0.5.0) | [Devnet transaction](https://explorer.solana.com/tx/4gRgsTB73JZsrHC5wzawi1KeFokJRfBpCJy5rV2vfW7NJJAzG7CevJKqzvZfNrqiiopGEG7trhY8ALnPpMQRft3J?cluster=devnet) paid the demo bill from a fresh install, updated the organizer's bill, and triggered the Android notification. |
 | Release integrity | [API and release notes](docs/api-notes.md) record APK checksums, credential scans, and clean-room evidence. |
 
 ## Scope
