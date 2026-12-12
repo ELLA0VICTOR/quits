@@ -5,6 +5,7 @@ import * as Clipboard from 'expo-clipboard'
 import { useRouter } from 'expo-router'
 import { Linking, Pressable, StyleSheet, View } from 'react-native'
 import Animated, { FadeInRight, FadeInUp, ReduceMotion } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path, Rect } from 'react-native-svg'
 import { money, readBills } from '@/features/bills/bill'
 import { confirmPayment } from '@/features/bills/payments'
@@ -38,6 +39,7 @@ export function WalletFeatureEntry() {
     },
   })
 
+  const insets = useSafeAreaInsets()
   const network = <ClusterUiSelect contentWidth={280} compact />
   const canCreate = cluster.id === 'solana:devnet' || cluster.id === 'solana:mainnet'
 
@@ -48,7 +50,7 @@ export function WalletFeatureEntry() {
           Split the bill. Pay with whatever you hold.
         </Copy>
         <LoopIllustration />
-        <View style={styles.connectPanel}>
+        <View style={[styles.connectPanel, { marginBottom: -20 - insets.bottom, paddingBottom: 28 + insets.bottom }]}>
           <WalletUiConnectButton connect={connect}>Connect wallet</WalletUiConnectButton>
           <Action title="Scan a bill first" secondary onPress={() => router.push('/scan')} />
           <Copy type="small" tone="muted" style={styles.center}>
@@ -263,21 +265,24 @@ function LoopIllustration() {
             entering={FadeInRight.delay(250 + index * 300)
               .duration(450)
               .reduceMotion(ReduceMotion.System)}
-            style={[
-              styles.loopRow,
-              row.dark && styles.loopRowDark,
-              row.dashed && styles.loopRowDashed,
-              { transform: [{ rotate: row.rotate }] },
-            ]}
           >
-            <Avatar name={row.name} size={30} />
-            <View>
-              <Copy type="bold" tone={row.dark ? 'paper' : 'ink'} style={styles.loopName}>
-                {row.name}
-              </Copy>
-              <Copy type="caption" tone={row.dark ? 'panelMuted' : 'ink'}>
-                {row.line}
-              </Copy>
+            <View
+              style={[
+                styles.loopRow,
+                row.dark && styles.loopRowDark,
+                row.dashed && styles.loopRowDashed,
+                { transform: [{ rotate: row.rotate }] },
+              ]}
+            >
+              <Avatar name={row.name} size={30} />
+              <View>
+                <Copy type="bold" tone={row.dark ? 'paper' : 'ink'} style={styles.loopName}>
+                  {row.name}
+                </Copy>
+                <Copy type="caption" tone={row.dark ? 'panelMuted' : 'ink'}>
+                  {row.line}
+                </Copy>
+              </View>
             </View>
           </Animated.View>
         ))}

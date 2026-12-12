@@ -146,7 +146,7 @@ export default function NewBill() {
           <View style={styles.count} accessibilityLabel={people + ' people including you'}>
             <Copy type="share">{people}</Copy>
             <Copy type="caption" tone="muted">
-              people, incl. you
+              {n === 1 ? 'person' : 'people'}
             </Copy>
           </View>
           <Pressable
@@ -169,7 +169,7 @@ export default function NewBill() {
             <Copy type="monoBold" tone="paper" numberOfLines={1} adjustsFontSizeToFit>
               {preview ? money(preview.share, cur) : '—'}
             </Copy>
-            <Copy type="caption" tone="panelMuted" numberOfLines={1}>
+            <Copy type="caption" tone="panelMuted" numberOfLines={2}>
               {preview
                 ? '≈ ' +
                   (settle === 'SOL' ? preview.usdc.toFixed(2) + ' USDC' : preview.settlement.toFixed(6) + ' ' + settle)
@@ -199,7 +199,7 @@ export default function NewBill() {
         </View>
       ) : (
         <Copy type="small" style={styles.centerText}>
-          You receive SOL on Devnet
+          People includes you · you receive SOL on Devnet
         </Copy>
       )}
 
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   stepDark: { backgroundColor: color.ink },
   off: { opacity: 0.35 },
   pressed: { transform: [{ scale: 0.94 }] },
-  count: { alignItems: 'center' },
+  count: { flex: 1, alignItems: 'center' },
   each: {
     flex: 1,
     justifyContent: 'center',

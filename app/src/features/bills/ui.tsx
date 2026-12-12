@@ -3,6 +3,7 @@ import type { PropsWithChildren, ReactNode } from 'react'
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   Linking,
   Modal,
   Pressable,
@@ -273,7 +274,7 @@ export function QuitsHeader({
           {title}
         </Copy>
       )}
-      <View style={styles.headerRight}>{right}</View>
+      <View style={[styles.headerRight, !!title && styles.headerBalance]}>{right}</View>
     </View>
   )
 }
@@ -310,7 +311,15 @@ export function Screen({
         <QuitsHeader right={right} onBack={onBack} title={title} tone={tone} />
         {hero}
       </View>
-      <View style={[sheet ? styles.sheet : styles.plain, { backgroundColor: bottomFill }]}>{children}</View>
+      <View
+        style={[
+          sheet ? styles.sheet : styles.plain,
+          { backgroundColor: bottomFill },
+          !footer && { paddingBottom: 20 + insets.bottom },
+        ]}
+      >
+        {children}
+      </View>
     </>
   )
   return (
@@ -319,14 +328,14 @@ export function Screen({
         {scroll ? (
           <ScrollView
             style={{ backgroundColor: sheet ? screenFill[tone] : bottomFill }}
-            contentContainerStyle={[styles.scroll, !footer && { paddingBottom: insets.bottom }]}
+            contentContainerStyle={styles.scroll}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             {body}
           </ScrollView>
         ) : (
-          <View style={[styles.scroll, !footer && { paddingBottom: insets.bottom }]}>{body}</View>
+          <View style={styles.scroll}>{body}</View>
         )}
         {footer && (
           <View style={[styles.footer, { backgroundColor: bottomFill, paddingBottom: insets.bottom + 14 }]}>
@@ -337,6 +346,14 @@ export function Screen({
       {overlay}
     </SafeAreaView>
   )
+}
+
+// Official logos, bundled so they show offline. Unknown tokens fall back to a letter tile.
+const tokenLogos: Record<string, number> = {
+  SOL: require('../../../assets/tokens/sol.png'),
+  'WRAPPED SOL': require('../../../assets/tokens/sol.png'),
+  USDC: require('../../../assets/tokens/usdc.png'),
+  SKR: require('../../../assets/tokens/skr.jpg'),
 }
 
 export function TokenDot({
@@ -350,8 +367,17 @@ export function TokenDot({
   fill?: string
   size?: number
 }) {
-  const background = fill ?? tokenColor(symbol)
-  const text = initial ? symbol[0] : symbol
+  const logo = tokenLogos[symbol.toUpperCase()]
+  if (logo) {
+    return (
+      <View style={[styles.tokenLogo, { width: size, height: size, borderRadius: size / 2 }]}>
+        <Image source={logo} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />
+      </View>
+    )
+  }
+  const short = symbol.length > 6 ? '?' : symbol
+  const background = fill ?? tokenColor(short)
+  const text = initial ? short[0] : short
   return (
     <View
       style={[styles.tokenDot, { width: size, height: size, borderRadius: size * 0.32, backgroundColor: background }]}
@@ -637,6 +663,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, gap: 10 },
   headerTitle: { flex: 1, textAlign: 'center' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerBalance: { minWidth: 48, justifyContent: 'flex-end' },
   section: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 },
   copy: { fontFamily: font.body, fontSize: 15, lineHeight: 21, includeFontPadding: false },
   body: { fontFamily: font.body },
@@ -701,6 +728,7 @@ const styles = StyleSheet.create({
   },
   tokenDot: { alignItems: 'center', justifyContent: 'center' },
   tokenLabel: { fontFamily: font.bold, includeFontPadding: false },
+  tokenLogo: { overflow: 'hidden', backgroundColor: color.ink },
   panel: { backgroundColor: color.surface, borderRadius: radius.token, padding: 16, gap: space.block },
   track: { overflow: 'hidden', width: '100%' },
   fill: { height: '100%' },

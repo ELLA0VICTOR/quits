@@ -320,7 +320,9 @@ export default function PayBill() {
       right={
         <>
           <CurrencyPicker value={cur} currencies={currencies.data} onSelect={selectCurrency} compact />
-          <Chip dark>{networkName}</Chip>
+          <View>
+            <Chip dark>{networkName}</Chip>
+          </View>
         </>
       }
       footer={footer}
@@ -726,7 +728,7 @@ function TokenCard({
   const highlight = !preview && (selected || (best && !onPress))
   const body = (
     <>
-      <TokenDot symbol={symbol.length > 6 ? '?' : symbol} size={44} />
+      <TokenDot symbol={symbol} size={44} />
       <View style={styles.flex}>
         <View style={styles.tokenTitle}>
           <Copy type="bold" style={styles.tokenName} numberOfLines={1}>
