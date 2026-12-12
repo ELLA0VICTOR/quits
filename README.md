@@ -25,8 +25,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ELLA0VICTOR/quits/releases/download/v0.4.0/quits-v0.4.0.apk"><strong>Download signed APK</strong></a> ·
-  <a href="https://github.com/ELLA0VICTOR/quits/releases/tag/v0.4.0">Release notes</a> ·
+  <a href="https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.0/quits-v0.5.0.apk"><strong>Download signed APK</strong></a> ·
+  <a href="https://github.com/ELLA0VICTOR/quits/releases/tag/v0.5.0">Release notes</a> ·
   <a href="#judge-path">Try it on Devnet</a> ·
   <a href="#screenshots">Screenshots</a>
 </p>
@@ -35,7 +35,7 @@
 
 The signed Android release supports `arm64-v8a` and `x86_64`. The judge flow uses Devnet SOL and Fake Wallet.
 
-1. Install [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on an Android emulator, then install the [Quits APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.4.0/quits-v0.4.0.apk).
+1. Install [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on an Android emulator, then install the [Quits APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.0/quits-v0.5.0.apk).
 2. Open Quits, leave the network on **Devnet**, and select **Connect Wallet**. Authorize Quits in Fake Wallet.
 3. Select **Airdrop 1 Devnet SOL**. If Quits shows the faucet fallback, select **Open Solana Faucet**, paste the public address Quits copied, and request Devnet SOL. Return to Quits and refresh your balance.
 4. Open **Scan to pay**, paste the demo link, and select **Open bill link**. Select **Pay with SOL**, review the amounts, and select **Sign and pay**.
