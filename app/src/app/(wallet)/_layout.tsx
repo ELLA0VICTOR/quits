@@ -14,25 +14,11 @@ export default function WalletLayout() {
         ...navigationHeaderOptions,
       }}
     >
-      <Stack.Screen
-        name="index"
-        options={{
-          headerRight: () => <ClusterUiSelect contentWidth={280} triggerClassName="min-w-36 rounded-xl px-3 py-2" />,
-          headerTitle: () => (
-            <ShellUiHeaderTitle
-              foregroundColor={foregroundColor}
-              icon="wallet-outline"
-              tintColor={tintColor}
-              title="Quits"
-            />
-          ),
-          title: 'Quits',
-        }}
-      />
-      <Stack.Screen name="new-bill" options={{ title: 'New bill' }} />
-      <Stack.Screen name="organizer" options={{ title: 'Your bill' }} />
-      <Stack.Screen name="scan" options={{ title: 'Scan to pay' }} />
-      <Stack.Screen name="bill" options={{ title: 'Pay bill' }} />
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="new-bill" options={{ headerShown: false }} />
+      <Stack.Screen name="organizer" options={{ headerShown: false }} />
+      <Stack.Screen name="scan" options={{ headerShown: false }} />
+      <Stack.Screen name="bill" options={{ headerShown: false }} />
       <Stack.Screen
         name="activity"
         options={{

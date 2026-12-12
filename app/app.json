@@ -9,7 +9,7 @@
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "package": "com.anonymous.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "predictiveBackGestureEnabled": false
     },
     "experiments": {
@@ -21,7 +21,7 @@
       "icon": "./assets/expo.icon"
     },
     "name": "Quits",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "orientation": "portrait",
     "plugins": [
       [
@@ -39,7 +39,7 @@
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 76
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#ff5a36"
         }
       ],
       "expo-status-bar",
@@ -50,7 +50,7 @@
     ],
     "scheme": ["app", "quits"],
     "slug": "app",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"

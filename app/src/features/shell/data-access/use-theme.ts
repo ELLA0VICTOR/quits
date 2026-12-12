@@ -1,17 +1,18 @@
 import * as SystemUI from 'expo-system-ui'
 import { useEffect } from 'react'
 import { Uniwind, useUniwind } from 'uniwind'
+import { quits } from '@/features/shell/theme'
 
 export type Theme = 'dark' | 'light' | 'system'
 export type ThemeOption = { label: string; name: Theme }
 
-const ACTIVE_TINT = '#208AEF'
+const ACTIVE_TINT = quits.color.tomatoDark
 const BG_DARK = '#000000'
-const BG_LIGHT = '#FFFFFF'
+const BG_LIGHT = quits.color.paper
 const FG_DARK = '#FAFAFA'
-const FG_LIGHT = '#111827'
+const FG_LIGHT = quits.color.ink
 const MUTED_DARK = '#A3A3A3'
-const MUTED_LIGHT = '#6B7280'
+const MUTED_LIGHT = quits.color.muted
 
 const themes: ThemeOption[] = [
   { label: 'Dark', name: 'dark' },
@@ -61,7 +62,7 @@ export function useTheme(): UseThemeResult {
     backgroundColor,
     foregroundColor,
     iconColor: { default: mutedColor, selected: ACTIVE_TINT },
-    indicatorColor: isLight ? '#E6F4FE' : '#102A43',
+    indicatorColor: isLight ? quits.color.organizer : quits.color.panelLine,
     isDark,
     isLight,
     mutedColor,

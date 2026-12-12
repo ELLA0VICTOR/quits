@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createSolanaRpc, devnet, lamports } from '@solana/kit'
 import * as Clipboard from 'expo-clipboard'
 import { useRouter } from 'expo-router'
-import { Linking, View } from 'react-native'
+import { Linking, StyleSheet, View } from 'react-native'
 import { money, readBills } from '@/features/bills/bill'
 import { confirmPayment } from '@/features/bills/payments'
-import { Action, Body, ErrorText, Heading, message, Panel } from '@/features/bills/ui'
+import { Action, Body, ErrorText, Heading, message, Panel, Screen } from '@/features/bills/ui'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
-import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { ClusterUiSelect } from '@/features/cluster/ui/cluster-ui-select'
+import { quits } from '@/features/shell/theme'
 import { WalletFeatureConnected } from '@/features/wallet/wallet-feature-connected'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { UserFacingError } from '@/features/wallet/util/format-error'
@@ -35,7 +36,7 @@ export function WalletFeatureEntry() {
   })
 
   return (
-    <ShellUiPage>
+    <Screen right={<ClusterUiSelect contentWidth={280} compact />}>
       {account ? (
         <>
           <Panel>
@@ -49,7 +50,7 @@ export function WalletFeatureEntry() {
           </Panel>
           <WalletFeatureConnected account={account} wallet={wallet} />
           {cluster.id === 'solana:devnet' && (
-            <View className="gap-3">
+            <View style={styles.group}>
               <Action
                 title={airdrop.isPending ? 'Requesting test SOL…' : 'Airdrop 1 Devnet SOL'}
                 secondary
@@ -76,7 +77,7 @@ export function WalletFeatureEntry() {
             </View>
           )}
           {bills?.some(({ bill }) => bill.to === account.address) ? (
-            <View className="gap-3">
+            <View style={styles.group}>
               <Heading>Recent bills</Heading>
               {bills
                 .filter(({ bill }) => bill.to === account.address)
@@ -98,12 +99,12 @@ export function WalletFeatureEntry() {
         <Panel>
           <Heading>Connect your wallet</Heading>
           <Body>Connect a Solana Mobile wallet to create or pay a bill.</Body>
-          <WalletUiConnectButton connect={connect} size="lg">
-            Connect Wallet
-          </WalletUiConnectButton>
+          <WalletUiConnectButton connect={connect}>Connect Wallet</WalletUiConnectButton>
           <Action title="Scan to pay" secondary onPress={() => router.push('/scan')} />
         </Panel>
       )}
-    </ShellUiPage>
+    </Screen>
   )
 }
+
+const styles = StyleSheet.create({ group: { gap: quits.space.block } })

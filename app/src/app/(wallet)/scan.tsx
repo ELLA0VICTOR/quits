@@ -4,8 +4,8 @@ import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { View } from 'react-native'
 import { decodeBill, encodeBill } from '@/features/bills/bill'
-import { Action, Body, ErrorText, Field, message } from '@/features/bills/ui'
-import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { Action, Body, ErrorText, Field, Heading, message, Screen } from '@/features/bills/ui'
+import { quits } from '@/features/shell/theme'
 
 export default function Scan() {
   const router = useRouter()
@@ -29,7 +29,8 @@ export default function Scan() {
   }
 
   return (
-    <ShellUiPage>
+    <Screen fullHeight>
+      <Heading>Scan to pay</Heading>
       <Body>Point your camera at the organizer’s Quits QR code.</Body>
       <Action
         title={camera ? 'Close camera' : 'Open camera'}
@@ -48,7 +49,7 @@ export default function Scan() {
         }}
       />
       {camera && (
-        <View className="overflow-hidden rounded-2xl" style={{ height: 300 }}>
+        <View style={{ height: 300, overflow: 'hidden', borderRadius: quits.radius.qr }}>
           <CameraView
             style={{ flex: 1 }}
             facing="back"
@@ -76,6 +77,6 @@ export default function Scan() {
       />
       <Action title="Open bill link" disabled={!link.trim()} onPress={() => open(link)} />
       <ErrorText message={error} />
-    </ShellUiPage>
+    </Screen>
   )
 }

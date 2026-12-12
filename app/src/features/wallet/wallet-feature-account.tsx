@@ -1,12 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Account } from '@wallet-ui/react-native-kit'
-import { Card } from 'heroui-native/card'
-import { Chip } from 'heroui-native/chip'
 import { useToast } from 'heroui-native/toast'
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { Chip, Copy, Panel } from '@/features/bills/ui'
+import { quits } from '@/features/shell/theme'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
 import { ellipsify } from '@/features/wallet/util/ellipsify'
@@ -16,7 +15,6 @@ const WALLET_DISCONNECT_TOAST_ID = 'wallet-disconnect-error'
 
 export function WalletFeatureAccount({ account, disconnect }: { account: Account; disconnect: () => Promise<void> }) {
   const label = account.label ?? 'Mobile wallet'
-  const { tintColor } = useTheme()
   const { toast } = useToast()
   const [isDisconnecting, setIsDisconnecting] = useState(false)
   const { data: skrDomain } = useGetPrimarySkrDomain(account.address)
@@ -45,28 +43,30 @@ export function WalletFeatureAccount({ account, disconnect }: { account: Account
   }
 
   return (
-    <Card className="gap-2 p-5">
-      <View className="flex-row items-center gap-2">
-        <Ionicons color={tintColor} name="wallet-outline" size={22} />
-        <Card.Title className="flex-1 text-xl font-bold">{label}</Card.Title>
+    <Panel>
+      <View style={styles.row}>
+        <Copy type="bold" style={styles.label}>
+          {label}
+        </Copy>
         <Pressable
           accessibilityLabel="Disconnect wallet"
           accessibilityRole="button"
-          className="items-center justify-center rounded-full"
+          hitSlop={10}
           disabled={isDisconnecting}
           onPress={() => void handleDisconnect()}
         >
-          <Ionicons color={tintColor} name="power" size={18} />
+          <Ionicons color={quits.color.ink} name="power-outline" size={18} />
         </Pressable>
       </View>
-      <Card.Description className="leading-relaxed">
+      <Copy type="mono" tone="muted">
         {skrDomain ? `${skrDomain} · ${ellipsify(account.address)}` : ellipsify(account.address)}
-      </Card.Description>
-      {isSeekerVerified ? (
-        <Chip className="self-start" color="success" size="sm" variant="soft">
-          Seeker verified
-        </Chip>
-      ) : null}
-    </Card>
+      </Copy>
+      {isSeekerVerified && <Chip verified>Seeker verified</Chip>}
+    </Panel>
   )
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: quits.space.row },
+  label: { flex: 1 },
+})

@@ -296,3 +296,26 @@ Unverified literal matches: 0
 4. Quits opened in Devnet and authorized the fresh Fake Wallet through MWA. The in-app RPC airdrop attempt showed the faucet fallback. After receiving 5 Devnet SOL, the payer opened the published README demo link, signed through Fake Wallet, and saw **Payment confirmed** in Quits. The transaction finalized at slot `532298860` with memo `quits:-hDS_zd_`, an organizer credit of `1719339` lamports (0.001719339 SOL), and a fee of `5000` lamports. [Funding transaction](https://explorer.solana.com/tx/45Qd4FkKfRYX7yMGoLvtjPkdwFTPC3hD2SQoXwmfFZM1ddriEa3MdokMJeXHKBjweM5S55xCvb151Kr2kZdsGzRY?cluster=devnet) · [Devnet payment](https://explorer.solana.com/tx/Pa6GFaCqsQHYaAdwUHsPdVxJh6jGmhqP3YXNJMH7fk8zvhXZCJ1n9vDXfVWB8UbYS4xa9sXXvZc9WhXJ8DRSuoh?cluster=devnet) · [Solana Devnet airdrop guidance](https://solana.com/developers/cookbook/development/airdrops-and-faucets)
 5. The organizer's bill on a second emulator went from **1 of 20 paid** to **2 of 20 paid**, with the row **Paid 0.001719339 SOL**. Android posted **Payment received** with the same amount, and the notification tag contained the exact payment signature. The organizer used the same Phase 3 build signed with its existing debug key to retain the demo bill.
 6. The release APK's literal `CG-` scan returned the 258 OpenSSL object identifiers detailed above. The APK, repository tree, and Git history had zero CoinGecko credential-shaped matches. The literal empty-output criterion remains unmet. [GitHub release](https://github.com/ELLA0VICTOR/quits/releases/tag/v0.3.0)
+
+### Phase 4 mainnet SKR settlement
+
+The Worker resolved `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3` via `/skr-mint`. Mainnet RPC reported an SPL Token mint with six decimals. The funded test wallet reviewed a $0.85 share settled in SKR. The confirmation sheet showed the maximum SOL input, network fee, organizer SKR account deposit, and temporary wrapped SOL deposit. Fake Wallet signed and sent one v0 transaction through MWA.
+
+The payer receipt showed **98.969552 SKR**. Mainnet `getTransaction` verified the same credit at the organizer's ATA `5Eu5g4eWPUzAUM7BVbGgX8nzybGWBfjpYv7bG5qWrSqq` and tag `quits:Tmy4TybE`. The signature appeared in both the organizer owner and ATA feeds.
+
+```json
+{
+  "slot": 480659179,
+  "version": 0,
+  "memo": "quits:Tmy4TybE",
+  "organizerSkrBalanceIncrease": "98969552",
+  "decimals": 6,
+  "feeLamports": 105000
+}
+```
+
+[Mainnet SKR payment](https://explorer.solana.com/tx/3h2UxUmMLrCvFUVFapGvDqVv4xShGEjndu1CMY3yFvJq822AnGPb8my8qHbjm84XQUyr4pCbSfYvT5RTvRhWWrdV)
+
+### Phase 4 release APK
+
+Version `0.4.0` (code 4) ships `arm64-v8a` and `x86_64`. APK Signature Schemes v2 and v3 verified with the same release certificate used for v0.3.0. SHA-256 `248317bc3dd1f4a17f87380504bc0aadd9581b5f9b7547fbf417fa949e3d7eb8`. [GitHub release](https://github.com/ELLA0VICTOR/quits/releases/tag/v0.4.0)

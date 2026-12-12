@@ -3,17 +3,34 @@ import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
-import { Linking, Modal, View } from 'react-native'
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { type Bill, decodeBill, explorer, money, sol } from '@/features/bills/bill'
 import { localCurrency, type Quote, quote, useCurrencies, useRates, useSkrMint } from '@/features/bills/market'
 import { confirmPayment, paidShares, prepareBillPayment, useBillPayments } from '@/features/bills/payments'
 import { prepareMainnetPayment } from '@/features/bills/mainnet-payment'
 import { type RankedToken, usdcMint, useRanking } from '@/features/bills/ranking'
-import { Action, Attribution, Body, CurrencyPicker, ErrorText, Heading, message, Panel } from '@/features/bills/ui'
-import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import {
+  Action,
+  Attribution,
+  Body,
+  Chip,
+  Copy,
+  CurrencyPicker,
+  ErrorText,
+  Heading,
+  message,
+  Panel,
+  Screen,
+  TokenDot,
+} from '@/features/bills/ui'
+import { useReducedMotion } from '@/features/shell/data-access/use-reduced-motion'
+import { quits } from '@/features/shell/theme'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
+
+const { color, radius, space } = quits
 
 type Amounts = {
   pay: string
@@ -48,6 +65,8 @@ export default function PayBill() {
   const [prepared, setPrepared] = useState<Prepared>()
   const [submitted, setSubmitted] = useState<{ key: string; payment: Payment }>()
   const [busy, setBusy] = useState(false)
+  const [selection, selectToken] = useState<{ bill: string; key: string }>()
+  const reducedMotion = useReducedMotion()
   const operation = useRef(false)
   const cur = currency || localCurrency(currencies.data)
   let bill: Bill | undefined
@@ -131,24 +150,26 @@ export default function PayBill() {
 
   if (!bill)
     return (
-      <ShellUiPage>
+      <Screen fullHeight>
         <ErrorText message={invalid} />
         <Action title="Scan a bill" onPress={() => router.replace('/scan')} />
-      </ShellUiPage>
+      </Screen>
     )
 
   if (payment)
     return (
-      <ShellUiPage>
+      <Screen fullHeight right={<Chip>{networkName}</Chip>}>
         <Panel>
           <Heading>{confirmation.data ? 'Payment confirmed' : 'Payment submitted'}</Heading>
-          <Body>
+          <Copy type="share" tone={confirmation.data ? 'success' : 'ink'}>
             {payment.pay ?? sol(BigInt(payment.lamports ?? '0'))} · {money(payment.payerAmount, payment.currency)}
-          </Body>
+          </Copy>
           {payment.receives && <Body>Organizer receives {payment.receives}</Body>}
         </Panel>
         {payment.priceFetchedAt && <Body>Price fetched {new Date(payment.priceFetchedAt).toLocaleString()}</Body>}
-        <Body>{payment.signature}</Body>
+        <Copy type="mono" selectable style={styles.signature}>
+          {payment.signature}
+        </Copy>
         <ErrorText
           message={
             error ||
@@ -175,33 +196,63 @@ export default function PayBill() {
         )}
         <Attribution updatedAt={payment.updatedAt} />
         <Action title="Done" secondary onPress={() => router.dismissTo('/')} />
-      </ShellUiPage>
+      </Screen>
     )
 
+  const cards = ranking.data?.cards ?? []
+  const tokenKey = (token: RankedToken) => token.mint + String(token.native)
+  const best = cards.find((token) => token.eligible)
+  const selected =
+    (selection?.bill === bill.id && cards.find((token) => token.eligible && tokenKey(token) === selection.key)) || best
+  const isDevnet = bill.net === 'devnet'
+  const tokenLabel = isDevnet ? 'SOL' : selected?.label
+  const showRanking = !!account && !fullyPaid && (isDevnet || !!eligibleOwner)
+  const fetchedAt = rates.data?.upstreamFetchedAt
+  const footer = (
+    <>
+      {!fullyPaid &&
+        (!account ? (
+          <WalletUiConnectButton connect={wallet.connect} />
+        ) : tokenLabel ? (
+          <Action
+            title={busy ? 'Preparing payment…' : 'Pay with ' + tokenLabel}
+            disabled={!rightNetwork || !preview || !canReview || account.address === bill.to || busy}
+            onPress={() => review(isDevnet ? undefined : selected)}
+          />
+        ) : null)}
+      <Attribution updatedAt={preview?.updatedAt} />
+    </>
+  )
+
   return (
-    <ShellUiPage>
-      <Heading>{bill.note || 'Pay your share'}</Heading>
-      <Body>
-        Organizer {bill.to.slice(0, 6)}…{bill.to.slice(-6)}
-        {sgt.data === true ? ' · Seeker verified' : ''}
-      </Body>
-      <Body>Original share {money(Number(bill.total) / bill.n, bill.cur)}</Body>
-      <CurrencyPicker value={cur} currencies={currencies.data} onSelect={selectCurrency} />
-      {preview && (
-        <Panel>
-          <Heading>{money(preview.payerAmount, cur)}</Heading>
-          {bill.net === 'devnet' ? (
-            <>
-              <Body>{sol(preview.lamports)} · Devnet: SOL only</Body>
-              <Body>Reference rate: mainnet market data. 1 SOL ≈ {money(preview.solUsd, 'usd')}</Body>
-            </>
-          ) : (
-            <Body>
-              Organizer receives {preview.settlement.toFixed(6)} {bill.settle} per share
-            </Body>
-          )}
-        </Panel>
+    <Screen
+      fullHeight
+      right={<CurrencyPicker value={cur} currencies={currencies.data} onSelect={selectCurrency} compact />}
+      footer={footer}
+    >
+      <View style={styles.organizer}>
+        <Copy tone="muted">Pay</Copy>
+        <Copy type="monoBold">
+          {bill.to.slice(0, 4)}…{bill.to.slice(-4)}
+        </Copy>
+        {sgt.data === true && <Chip verified>Seeker verified</Chip>}
+      </View>
+      {!!bill.note && (
+        <Copy type="small" tone="muted">
+          {bill.note}
+        </Copy>
       )}
+      <View style={styles.share}>
+        <Copy type="small" tone="muted">
+          Your share
+        </Copy>
+        {preview && <Copy type="big">{money(preview.payerAmount, cur)}</Copy>}
+        <Copy type="small" tone="muted">
+          = {money(Number(bill.total) / bill.n, bill.cur)}
+          {fetchedAt &&
+            ' · rate fetched ' + new Date(fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </Copy>
+      </View>
       {rates.isPending && <Body>Fetching market rates…</Body>}
       <ErrorText
         message={
@@ -233,85 +284,90 @@ export default function PayBill() {
           }}
         />
       )}
-      <Attribution updatedAt={preview?.updatedAt} />
-      {fullyPaid ? (
+      {fullyPaid && (
         <Panel>
           <Heading>Bill fully paid</Heading>
           <Body>All {bill.n} shares are accounted for.</Body>
         </Panel>
-      ) : !account ? (
-        <WalletUiConnectButton connect={wallet.connect} />
-      ) : bill.net === 'devnet' ? (
-        <Action
-          title={busy ? 'Preparing payment…' : 'Review payment'}
-          disabled={!rightNetwork || !preview || !canReview || account.address === bill.to || busy}
-          onPress={() => review()}
-        />
-      ) : (
-        eligibleOwner && (
-          <>
-            <Heading>Pay with</Heading>
-            {ranking.isFetching && <Body>Checking mainnet balances and liquidity…</Body>}
-            {ranking.data && !ranking.data.pnlAvailable && <Body>Profit/loss unavailable</Body>}
-            {ranking.data?.cards.length === 0 && <Body>No spendable tokens found in this wallet.</Body>}
-            {ranking.data?.cards.map((token) => (
-              <View key={token.mint + String(token.native)} className="gap-2 rounded-xl border border-slate-400 p-3">
-                <Body>{token.label}</Body>
-                {token.eligible && token.price && preview && (
-                  <Body>
-                    Estimated{' '}
-                    {(preview.usd / token.price).toLocaleString(undefined, {
-                      maximumFractionDigits: token.decimals > 12 ? 12 : token.decimals,
-                    })}{' '}
-                    {token.label} · {money(preview.usd, 'usd')}
-                  </Body>
-                )}
-                <Body>{token.reason}</Body>
-                <Body>
-                  {token.fetchedAt
-                    ? 'Price fetched ' + new Date(token.fetchedAt).toLocaleString()
-                    : 'Price fetch time unavailable'}
-                </Body>
-                {token.eligible && (
-                  <Action
-                    title={busy ? 'Preparing payment…' : 'Review ' + token.label + ' payment'}
-                    disabled={busy || !canReview || !preview}
-                    onPress={() => review(token)}
+      )}
+      {showRanking && (
+        <>
+          <Copy type="medium">Pay with</Copy>
+          {isDevnet ? (
+            preview && (
+              <TokenCard
+                symbol="SOL"
+                reason="Devnet: SOL only"
+                amount={sol(preview.lamports).replace(/ SOL$/, '')}
+                best
+                selected
+              />
+            )
+          ) : (
+            <>
+              {ranking.isFetching && <Body>Checking mainnet balances and liquidity…</Body>}
+              {ranking.data && !ranking.data.pnlAvailable && <Body>Profit/loss unavailable</Body>}
+              {ranking.data?.cards.length === 0 && <Body>No spendable tokens found in this wallet.</Body>}
+              <View style={styles.cards}>
+                {cards.map((token) => (
+                  <TokenCard
+                    key={tokenKey(token)}
+                    symbol={token.label}
+                    reason={token.reason}
+                    amount={
+                      token.eligible && token.price && preview
+                        ? (preview.usd / token.price).toLocaleString(undefined, {
+                            maximumFractionDigits: Math.min(12, token.decimals),
+                          })
+                        : undefined
+                    }
+                    value={token.eligible && token.price && preview ? money(preview.usd, 'usd') : undefined}
+                    fetched={
+                      token.fetchedAt
+                        ? 'Price fetched ' + new Date(token.fetchedAt).toLocaleString()
+                        : 'Price fetch time unavailable'
+                    }
+                    best={token === best}
+                    selected={token === selected}
+                    excluded={!token.eligible}
+                    onPress={token.eligible ? () => selectToken({ bill: bill.id, key: tokenKey(token) }) : undefined}
                   />
-                )}
+                ))}
               </View>
-            ))}
-          </>
-        )
+            </>
+          )}
+        </>
       )}
       <Modal
         visible={!!prepared}
         transparent
-        animationType="slide"
+        animationType={reducedMotion ? 'none' : 'slide'}
         onRequestClose={() => {
           if (!busy) setPrepared(undefined)
         }}
       >
         {prepared && (
-          <View className="flex-1 justify-end bg-black/50">
-            <View className="gap-4 rounded-t-2xl bg-white p-5 pb-8 dark:bg-slate-950">
-              <Heading>Confirm {networkName} payment</Heading>
-              <Body>
-                You pay {prepared.pay} (≈ {money(prepared.payerAmount, prepared.currency)}).
-              </Body>
-              {prepared.maxPay && <Body>Maximum swap input {prepared.maxPay}.</Body>}
-              <Body>Organizer receives {prepared.receives}.</Body>
-              <Body>Estimated network fee {sol(prepared.fee)}.</Body>
+          <SafeAreaView style={styles.sheetBackdrop} edges={['bottom']}>
+            <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheet} alwaysBounceVertical={false}>
+              <Copy type="display" tone="paper">
+                Confirm {networkName} payment
+              </Copy>
+              <SheetRow
+                label="You pay"
+                value={prepared.pay + ' (≈ ' + money(prepared.payerAmount, prepared.currency) + ').'}
+              />
+              {prepared.maxPay && <SheetRow label="Maximum swap input" value={prepared.maxPay + '.'} />}
+              <SheetRow label="Organizer receives" value={prepared.receives + '.'} />
+              <SheetRow label="Estimated network fee" value={sol(prepared.fee) + '.'} />
               {prepared.deposits?.map(({ label, amount }) => (
-                <Body key={label}>
-                  {label} {sol(amount)}.
-                </Body>
+                <SheetRow key={label} label={label} value={sol(amount) + '.'} />
               ))}
               {prepared.priceFetchedAt && (
-                <Body>Price fetched {new Date(prepared.priceFetchedAt).toLocaleString()}</Body>
+                <SheetRow label="Price fetched" value={new Date(prepared.priceFetchedAt).toLocaleString()} />
               )}
-              <Attribution updatedAt={prepared.quote.updatedAt} />
+              <Attribution inverse updatedAt={prepared.quote.updatedAt} />
               <Action
+                inverse
                 title={busy ? 'Waiting for wallet…' : 'Sign and pay'}
                 disabled={busy}
                 onPress={() => {
@@ -362,11 +418,135 @@ export default function PayBill() {
                   })()
                 }}
               />
-              <Action title="Cancel" secondary disabled={busy} onPress={() => setPrepared(undefined)} />
-            </View>
-          </View>
+              <Action title="Cancel" inverse secondary disabled={busy} onPress={() => setPrepared(undefined)} />
+            </ScrollView>
+          </SafeAreaView>
         )}
       </Modal>
-    </ShellUiPage>
+    </Screen>
   )
 }
+
+function TokenCard({
+  symbol,
+  reason,
+  amount,
+  value,
+  fetched,
+  best = false,
+  selected = false,
+  excluded = false,
+  onPress,
+}: {
+  symbol: string
+  reason: string
+  amount?: string
+  value?: string
+  fetched?: string
+  best?: boolean
+  selected?: boolean
+  excluded?: boolean
+  onPress?: () => void
+}) {
+  const body = (
+    <>
+      <TokenDot symbol={symbol.length > 6 ? '?' : symbol} />
+      <View style={styles.tokenDetails}>
+        <Copy type="bold" style={styles.tokenName}>
+          {symbol}
+        </Copy>
+        <Copy type="caption" tone="muted">
+          {reason}
+        </Copy>
+        {!!fetched && (
+          <Copy type="caption" tone="muted">
+            {fetched}
+          </Copy>
+        )}
+      </View>
+      <View style={styles.tokenValue}>
+        <Copy type="monoBold">{excluded ? 'skip' : amount}</Copy>
+        {!!value && (
+          <Copy type="caption" tone="muted">
+            {value}
+          </Copy>
+        )}
+      </View>
+    </>
+  )
+  const style = [styles.card, (best || selected) && styles.selected, best && styles.best, excluded && styles.excluded]
+  return (
+    <View style={best && styles.shadowContainer}>
+      {best && <View pointerEvents="none" style={styles.shadow} />}
+      {onPress ? (
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ selected, checked: selected }}
+          onPress={onPress}
+          style={style}
+        >
+          {body}
+        </Pressable>
+      ) : (
+        <View style={style}>{body}</View>
+      )}
+    </View>
+  )
+}
+
+function SheetRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.sheetRow}>
+      <Copy type="bold" tone="paper">
+        {label}
+      </Copy>
+      <Copy type="mono" tone="panelMuted">
+        {value}
+      </Copy>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  organizer: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.row },
+  share: { gap: 2 },
+  cards: { gap: 8 },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 8,
+    borderRadius: radius.token,
+    borderWidth: quits.border.token,
+    borderColor: color.line,
+    backgroundColor: color.paper,
+  },
+  selected: { borderColor: color.ink },
+  best: { backgroundColor: color.best },
+  shadowContainer: { marginRight: quits.shadow.bestToken, marginBottom: quits.shadow.bestToken },
+  shadow: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: color.ink,
+    borderRadius: radius.token,
+    transform: [{ translateX: quits.shadow.bestToken }, { translateY: quits.shadow.bestToken }],
+  },
+  excluded: { opacity: 0.45 },
+  tokenDetails: { flex: 1 },
+  tokenName: { fontSize: 12 },
+  tokenValue: { alignItems: 'flex-end', maxWidth: '38%' },
+  sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: color.overlay },
+  sheetScroll: {
+    flexGrow: 0,
+    maxHeight: '86%',
+    backgroundColor: color.ink,
+    borderTopLeftRadius: radius.panel,
+    borderTopRightRadius: radius.panel,
+  },
+  sheet: { gap: space.block, padding: space.screen },
+  sheetRow: { paddingTop: space.block, gap: 4, borderTopWidth: 1, borderColor: color.panelLine, borderStyle: 'dashed' },
+  signature: { padding: 12, borderRadius: radius.row, backgroundColor: color.surface },
+})

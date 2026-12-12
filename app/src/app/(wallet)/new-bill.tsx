@@ -5,8 +5,19 @@ import { useState } from 'react'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { makeBill, money, saveBill } from '@/features/bills/bill'
 import { localCurrency, quote, useCurrencies, useRates, useSkrMint } from '@/features/bills/market'
-import { Action, Attribution, Body, CurrencyPicker, ErrorText, Field, message, Panel } from '@/features/bills/ui'
-import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import {
+  Action,
+  Attribution,
+  Body,
+  Chip,
+  CurrencyPicker,
+  ErrorText,
+  Field,
+  Heading,
+  message,
+  Panel,
+  Screen,
+} from '@/features/bills/ui'
 
 export default function NewBill() {
   const router = useRouter()
@@ -38,7 +49,11 @@ export default function NewBill() {
   }
 
   return (
-    <ShellUiPage>
+    <Screen
+      fullHeight
+      right={<Chip>{net === 'mainnet' ? 'Mainnet' : net === 'devnet' ? 'Devnet' : cluster.label}</Chip>}
+    >
+      <Heading>New bill</Heading>
       <Body>Total amount</Body>
       <Field
         accessibilityLabel="Total amount"
@@ -128,6 +143,6 @@ export default function NewBill() {
           })()
         }}
       />
-    </ShellUiPage>
+    </Screen>
   )
 }

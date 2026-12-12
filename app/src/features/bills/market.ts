@@ -7,7 +7,7 @@ import { toLamports } from './bill'
 
 const proxy = 'https://quits-proxy.deadletter.workers.dev'
 type Coin = Record<string, number | undefined>
-type Rates = { 'usd-coin'?: Coin; solana?: Coin; seeker?: Coin }
+type Rates = { 'usd-coin'?: Coin; solana?: Coin; seeker?: Coin; upstreamFetchedAt?: string }
 
 export async function marketResponse<T>(path: string, signal?: AbortSignal) {
   try {
@@ -57,7 +57,10 @@ export function useRates(organizer: string, payer = organizer, enabled = true) {
   const currencies = [...new Set([organizer, payer, 'usd'])].sort().join(',')
   return useQuery({
     queryKey: ['coingecko', 'rates', currencies],
-    queryFn: ({ signal }) => market<Rates>('/rates?cur=' + currencies, signal),
+    queryFn: async ({ signal }) => {
+      const { data, upstreamFetchedAt } = await marketResponse<Rates>('/rates?cur=' + currencies, signal)
+      return { ...data, upstreamFetchedAt }
+    },
     enabled,
     staleTime: 45_000,
     refetchInterval: 45_000,

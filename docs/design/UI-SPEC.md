@@ -4,8 +4,8 @@ Source of truth: `docs/design/landing.html` (the approved landing page). The app
 phones ARE the app design. Replicate them exactly in React Native; do not restyle.
 
 ## 1. Landing page
-- Rebuild the approved reference in `web/` using Vite, React, TypeScript, and Tailwind CSS. Host on
-  GitHub Pages (or Vercel) and link it from the README.
+- Rebuild the approved reference in `web/` using Vite, React, TypeScript, and Tailwind CSS. Deploy on
+  Vercel with `web/` as the root directory.
 - Only these edits are allowed:
   1. GitHub buttons: point to the Quits repo URL (not the profile).
   2. "Get the APK" / "Download for Android" buttons: once the signed release exists, change the

@@ -3,6 +3,7 @@ import { useToast } from 'heroui-native/toast'
 import type { PropsWithChildren } from 'react'
 
 import { formatError } from '@/features/wallet/util/format-error'
+import { Action } from '@/features/bills/ui'
 
 const WALLET_CONNECT_TOAST_ID = 'wallet-connect-error'
 
@@ -69,6 +70,8 @@ export function WalletUiConnectButton({
       })
     }
   }
+
+  if (!size && typeof children === 'string') return <Action title={children} onPress={() => void handleConnect()} />
 
   return (
     <Button size={size} onPress={() => void handleConnect()}>

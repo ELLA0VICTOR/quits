@@ -2,7 +2,7 @@
 
 Quits is a native Android app for splitting a bill. The organizer makes a QR code for equal shares. Friends scan it, see the amount in their own currency, and pay through their Solana wallet. The organizer sees each confirmed payment on the bill.
 
-[Landing site](https://ella0victor.github.io/quits/) · [Download the signed Android APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.3.0/quits-v0.3.0.apk) · [Release notes](https://github.com/ELLA0VICTOR/quits/releases/tag/v0.3.0)
+[Download the signed Android APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.4.0/quits-v0.4.0.apk) · [Release notes](https://github.com/ELLA0VICTOR/quits/releases/tag/v0.4.0)
 
 ## Judge path
 
@@ -33,7 +33,7 @@ Quits uses the official Expo template and Mobile Wallet Adapter for wallet conne
 
 ## Screenshots
 
-<img src="docs/screenshots/new-bill.png" alt="New bill showing the split preview and CoinGecko attribution" width="320"> <img src="docs/screenshots/organizer.png" alt="Organizer bill with its QR code and payment progress" width="320"> <img src="docs/screenshots/devnet-receipt.png" alt="Confirmed Devnet payment from the signed release APK" width="320">
+<img src="docs/screenshots/pay-v0.4.png" alt="Pay screen with the live token ranking and CoinGecko fetch time" width="320"> <img src="docs/screenshots/receipt-v0.4.png" alt="Mainnet receipt for the verified SKR payment" width="320">
 
 ## Local setup
 
@@ -51,3 +51,7 @@ The app uses the deployed Quits proxy by default. To run your own proxy, use the
 npx wrangler deploy --config proxy/wrangler.jsonc
 npx wrangler secret put COINGECKO_API_KEY --config proxy/wrangler.jsonc
 ```
+
+## Landing site
+
+For local development, run `npm ci` and `npm run dev` in `web/`. For Vercel, import this repository and select **web** as the Root Directory. Use the **Vite** framework preset, `npm run build` as the Build Command, and `dist` as the Output Directory. The landing site uses public links and requires no environment variables.

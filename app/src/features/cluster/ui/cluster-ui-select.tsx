@@ -5,6 +5,7 @@ import { Select } from 'heroui-native/select'
 import { View } from 'react-native'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { quits } from '@/features/shell/theme'
 
 const CLUSTER_SETTINGS_VALUE = 'cluster-settings'
 const SETTINGS_CLUSTER_HREF = '/settings/cluster' as Href
@@ -12,9 +13,11 @@ const SETTINGS_CLUSTER_HREF = '/settings/cluster' as Href
 export function ClusterUiSelect({
   contentWidth = 'trigger',
   triggerClassName = 'w-full',
+  compact = false,
 }: {
   contentWidth?: 'trigger' | number
   triggerClassName?: string
+  compact?: boolean
 }) {
   const { cluster: activeCluster, clusters, setCluster } = useAppCluster()
   const router = useRouter()
@@ -38,12 +41,23 @@ export function ClusterUiSelect({
       }}
       value={{ label: activeCluster.label, value: activeCluster.id }}
     >
-      <Select.Trigger className={triggerClassName}>
-        <Select.Value placeholder="Select cluster" />
+      <Select.Trigger
+        className={compact ? 'rounded-full border-0 px-3 py-1' : triggerClassName}
+        style={compact ? { backgroundColor: quits.color.chip, minHeight: 28 } : undefined}
+      >
+        <Select.Value
+          placeholder="Select cluster"
+          style={compact ? { color: quits.color.ink, fontFamily: quits.font.semibold, fontSize: 12 } : undefined}
+        />
       </Select.Trigger>
       <Select.Portal>
         <Select.Overlay />
-        <Select.Content align="start" placement="bottom" presentation="popover" width={contentWidth}>
+        <Select.Content
+          align={compact ? 'end' : 'start'}
+          placement="bottom"
+          presentation="popover"
+          width={contentWidth}
+        >
           <Select.ListLabel>Cluster</Select.ListLabel>
           {clusters.map((cluster) => (
             <Select.Item
