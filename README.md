@@ -1,57 +1,220 @@
-# Quits
+<p align="center">
+  <img src="docs/design/quits-mark.svg" width="88" height="88" alt="Quits logo" />
+</p>
 
-Quits is a native Android app for splitting a bill. The organizer makes a QR code for equal shares. Friends scan it, see the amount in their own currency, and pay through their Solana wallet. The organizer sees each confirmed payment on the bill.
+<h1 align="center">Quits</h1>
 
-[Download the signed Android APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.4.0/quits-v0.4.0.apk) · [Release notes](https://github.com/ELLA0VICTOR/quits/releases/tag/v0.4.0)
+<p align="center"><strong>Split the bill. Call it quits.</strong></p>
+
+<p align="center">
+  Split a bill across currencies, pay from a Solana wallet, and watch each share arrive.<br />
+  A native Android app for the Long Tail 2026 Seeker track.
+</p>
+
+<p align="center">
+  <a href="https://docs.solanamobile.com/"><img src="https://img.shields.io/badge/Solana_Mobile-MWA-9945FF?style=for-the-badge&amp;labelColor=1a120e" alt="Solana Mobile with Mobile Wallet Adapter" /></a>
+  <a href="https://expo.dev/"><img src="https://img.shields.io/badge/Expo-Android-ff5a36?style=for-the-badge&amp;logo=expo&amp;labelColor=1a120e" alt="Expo for native Android" /></a>
+  <a href="https://www.coingecko.com/en/api"><img src="https://img.shields.io/badge/CoinGecko-Market_Data-8DC63F?style=for-the-badge&amp;labelColor=1a120e" alt="CoinGecko market data" /></a>
+  <a href="https://developers.jup.ag/"><img src="https://img.shields.io/badge/Jupiter-Swaps-c7f082?style=for-the-badge&amp;labelColor=1a120e" alt="Jupiter swaps" /></a>
+</p>
+
+<p align="center">
+  <a href="https://developers.cloudflare.com/workers/"><img src="https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&amp;logo=cloudflare&amp;labelColor=1a120e" alt="Cloudflare Workers" /></a>
+  <a href="https://vite.dev/"><img src="https://img.shields.io/badge/Vite-React-646CFF?style=for-the-badge&amp;logo=vite&amp;labelColor=1a120e" alt="Vite and React" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-2b3bff?style=for-the-badge&amp;labelColor=1a120e" alt="Apache 2.0 license" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ELLA0VICTOR/quits/releases/download/v0.4.0/quits-v0.4.0.apk"><strong>Download signed APK</strong></a> ·
+  <a href="https://github.com/ELLA0VICTOR/quits/releases/tag/v0.4.0">Release notes</a> ·
+  <a href="#judge-path">Try it on Devnet</a> ·
+  <a href="#screenshots">Screenshots</a>
+</p>
 
 ## Judge path
 
-1. Install [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on an Android emulator, then install the Quits APK.
-2. Open Quits, leave the network on **Devnet**, and connect Fake Wallet.
-3. Select **Airdrop 1 Devnet SOL**. If the public RPC declines the request, select **Open Solana Faucet**. Quits copies your public address for you to paste into the faucet. Return to Quits and refresh your balance when the airdrop lands.
-4. Open **Scan to pay**, paste the demo link, and select **Open bill link**. Review the amount, then approve the transaction and send it to Devnet in Fake Wallet. Quits shows the confirmed receipt and an Explorer link.
+The signed Android release supports `arm64-v8a` and `x86_64`. The judge flow uses Devnet SOL and Fake Wallet.
 
-**Devnet demo bill link**
+1. Install [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on an Android emulator, then install the [Quits APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.4.0/quits-v0.4.0.apk).
+2. Open Quits, leave the network on **Devnet**, and select **Connect Wallet**. Authorize Quits in Fake Wallet.
+3. Select **Airdrop 1 Devnet SOL**. If Quits shows the faucet fallback, select **Open Solana Faucet**, paste the public address Quits copied, and request Devnet SOL. Return to Quits and refresh your balance.
+4. Open **Scan to pay**, paste the demo link, and select **Open bill link**. Select **Pay with SOL**, review the amounts, and select **Sign and pay**.
+5. Authorize the transaction in Fake Wallet and send it to **Devnet**. Quits shows a receipt with the confirmed signature and an Explorer link.
+
+**Devnet demo bill**
 
 ```text
 quits://bill?d=eyJ2IjoxLCJpZCI6Ii1oRFNfemRfIiwidG8iOiJ4N1UxQThtNXBUMWJVRzNTelVxNVJ1N0VldXo4clFDejhHOWFKTXlXY3ZGIiwibmV0IjoiZGV2bmV0IiwidG90YWwiOiIyIiwiY3VyIjoidXNkIiwibiI6MjAsInNldHRsZSI6IlNPTCJ9
 ```
 
-To watch a payment on a second device, create a Devnet bill there and scan its QR or copy its link to the payer. Enable payment alerts on the organizer bill screen to get a local Android notification as the tracker finds a payment. Alerts depend on the bill screen polling while open or briefly backgrounded.
+To watch payment tracking on two devices, create a Devnet bill on the organizer device and scan its QR or paste its link on the payer device. Keep the organizer's bill open and enable payment alerts to see the update and local notification.
 
-## How CoinGecko API is used
+## Contents
 
-- Supported currencies and live rates drive the split, the payer's local-currency display, and the Devnet SOL amount. USD bills settled in USDC use the nominal share for exact settlement.
-- On mainnet, Quits prices the payer's holdings, excludes balances and pools that are too small for the share, and ranks the remaining tokens by settlement preference, available unrealized profit/loss, and liquidity. Each priced card shows when the proxy fetched its market data.
-- The Worker holds the CoinGecko key as a secret and serves allowlisted, cached requests. Quits uses CoinGecko's token data to resolve the SKR mint when the organizer chooses SKR.
+- [How Quits works](#how-quits-works)
+- [Screenshots](#screenshots)
+- [Payment workflow](#payment-workflow)
+- [How CoinGecko API is used](#how-coingecko-api-is-used)
+- [How Solana Mobile is used](#how-solana-mobile-is-used)
+- [Local development](#local-development)
+- [Proxy and configuration](#proxy-and-configuration)
+- [Landing site](#landing-site)
+- [Verification](#verification)
+- [Repository structure](#repository-structure)
+- [License](#license)
 
-[Data by CoinGecko API](https://www.coingecko.com/en/api) · [API verification and transaction evidence](docs/api-notes.md)
+## How Quits works
 
-## How Solana Mobile is used
+An organizer enters the total, currency, number of people, and asset they want to receive. Quits makes an equal-share bill and encodes it in a QR code. Each payer can see the share in their own currency, review the settlement, and sign through their mobile wallet.
 
-Quits uses the official Expo template and Mobile Wallet Adapter for wallet connection and signing. Devnet payments transfer SOL and include a bill memo. Mainnet payments compose the Jupiter swap, settlement instructions, and memo into one signed transaction. The organizer checks the wallet and settlement token-account feeds for confirmed payments.
+| | Devnet | Mainnet |
+| --- | --- | --- |
+| **Settlement** | Direct SOL transfer | Exact USDC or SKR credit |
+| **Paying** | SOL with Fake Wallet | An eligible wallet holding or the settlement token itself |
+| **Market data** | CoinGecko mainnet data labelled as a reference rate | CoinGecko conversion, prices, liquidity, and PnL where available |
+| **Tracking** | Organizer's wallet address | Organizer's wallet address and settlement token account |
+
+The organizer's share counts as paid. The bill updates when the app finds another confirmed payment with that bill's memo. Android posts local alerts while the bill is open or briefly in the background, subject to Android scheduling.
 
 ## Screenshots
 
-<img src="docs/screenshots/pay-v0.4.png" alt="Pay screen with the live token ranking and CoinGecko fetch time" width="320"> <img src="docs/screenshots/receipt-v0.4.png" alt="Mainnet receipt for the verified SKR payment" width="320">
+<table>
+  <thead>
+    <tr><th>Organizer bill</th><th>Review a share</th><th>Confirmed receipt</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><img src="docs/screenshots/organizer-v0.4.png" width="270" alt="Organizer QR, progress bar, and confirmed SKR payment row" /></td>
+      <td><img src="docs/screenshots/pay-v0.4.png" width="270" alt="Pay screen with a ranked SOL card and the CoinGecko fetch time" /></td>
+      <td><img src="docs/screenshots/receipt-v0.4.png" width="270" alt="Receipt for the verified mainnet payment of 98.969552 SKR" /></td>
+    </tr>
+  </tbody>
+</table>
 
-## Local setup
+[Organizer compared with mock-up](docs/design/comparisons/app-organizer.png) · [Pay compared with mock-up](docs/design/comparisons/app-pay.png)
 
-Install Node.js and the Android SDK, and start an emulator with Fake Wallet installed.
+## Payment workflow
+
+```mermaid
+flowchart LR
+    organizer["Organizer<br/>Create an equal-share bill"]
+    qr["QR code or<br/>bill link"]
+    payer["Payer<br/>Choose currency and token"]
+    review["Review amount,<br/>fee, and deposits"]
+    wallet["Mobile Wallet Adapter<br/>Authorize and sign"]
+    chain["Solana<br/>Settle with the quits memo"]
+    tracker["Organizer app<br/>Poll wallet and token-account feeds"]
+    alert["Bill progress<br/>and local alert"]
+    worker["Cloudflare Worker<br/>Allowlist, cache, rate limit"]
+    market["CoinGecko<br/>Rates and token data"]
+    jupiter["Jupiter<br/>Mainnet quote and instructions"]
+
+    organizer --> qr --> payer --> review --> wallet --> chain --> tracker --> alert
+    payer --> worker --> market
+    market --> worker --> payer
+    payer --> jupiter --> review
+
+    classDef app fill:#faf6f2,stroke:#7a6b62,color:#1a120e
+    classDef pay fill:#fff3ef,stroke:#e2421f,color:#1a120e
+    classDef service fill:#e9ebff,stroke:#2b3bff,color:#1a120e
+    class organizer,qr,payer,tracker,alert app
+    class review,wallet,chain pay
+    class worker,market,jupiter service
+```
+
+Creating a bill is a local action. Each signed payment carries a `quits:<id>` memo so the organizer can reconcile it against public Solana transaction history.
+
+## How CoinGecko API is used
+
+| Decision | Data used |
+| --- | --- |
+| Convert a share | Supported currencies and USD rates convert between the organizer's and payer's currencies. A USD share settled in USDC uses its nominal amount. |
+| Rank payment tokens | CoinGecko prices value wallet holdings. Pool depth excludes thin markets, and available unrealized profit or loss helps order eligible cards. |
+| Explain price freshness | Each priced card shows when the Worker received the upstream price response. |
+| Settle in SKR | The Worker resolves the SKR mint from CoinGecko's token metadata. |
+
+[Data by CoinGecko API](https://www.coingecko.com/en/api) · [Request and response evidence](docs/api-notes.md)
+
+## How Solana Mobile is used
+
+Quits is built from the official Solana Mobile Expo template. **Mobile Wallet Adapter** connects the payer's wallet and signs the reviewed transaction. On Devnet, that transaction contains a SOL transfer and memo. On Mainnet, Quits uses Jupiter's quote and swap instructions to settle the exact share. A payer already holding the settlement token can send it directly.
+
+The app checks the Seeker Genesis Token through the official SDK and shows a verified badge when the check is positive. Confirmed receipts link to Solana Explorer.
+
+## Local development
+
+Install Node.js 24 with npm, Git, a JDK compatible with the Expo Android toolchain, and the Android SDK. Start an emulator or connect an Android device with an MWA wallet installed.
 
 ```sh
-cd app
+git clone https://github.com/ELLA0VICTOR/quits.git
+cd quits/app
 npm ci
 npx expo run:android
 ```
 
-The app uses the deployed Quits proxy by default. To run your own proxy, use the variable name in [.env.example](.env.example) and store your real key as a Wrangler secret. Deploy from the repo root, then point the app's `app/src/features/bills/market.ts` at your Worker URL.
+The Android app uses the deployed Quits Worker by default. The landing site runs independently.
+
+| Check | Run |
+| --- | --- |
+| Android TypeScript | `cd app && npx tsc --noEmit` |
+| Android lint | `cd app && npm run lint:check` |
+| Landing site build and lint | `cd web && npm ci && npm run build && npm run lint` |
+
+## Proxy and configuration
+
+[`.env.example`](.env.example) lists the Worker variable with a placeholder. Set the real value as a Wrangler secret. Keep signing material and local environment files outside Git.
 
 ```sh
 npx wrangler deploy --config proxy/wrangler.jsonc
 npx wrangler secret put COINGECKO_API_KEY --config proxy/wrangler.jsonc
 ```
 
+To use your own Worker, update the public base URL in [`app/src/features/bills/market.ts`](app/src/features/bills/market.ts).
+
+| Worker route | Returns |
+| --- | --- |
+| `GET /rates?cur=ngn,eur,usd` | USDC, SOL, and SKR reference rates and timestamps |
+| `GET /currencies` | Supported currency codes |
+| `GET /token-prices?mints=…` | Token prices with the upstream fetch time |
+| `GET /token-pools?mint=…` | Pool liquidity |
+| `GET /wallet-pnl?owner=…` | Wallet PnL, when available |
+| `GET /skr-mint` | Solana mint for SKR |
+
+The Worker serves only these routes, caches upstream responses, and rate-limits requests by IP. The Android app and landing site contain no CoinGecko API credentials.
+
 ## Landing site
 
-For local development, run `npm ci` and `npm run dev` in `web/`. For Vercel, import this repository and select **web** as the Root Directory. Use the **Vite** framework preset, `npm run build` as the Build Command, and `dist` as the Output Directory. The landing site uses public links and requires no environment variables.
+The Vite build uses React, TypeScript, and Tailwind CSS. [Original design](docs/design/landing.html) · [1440px comparison](docs/design/comparisons/landing-1440.png) · [390px comparison](docs/design/comparisons/landing-390.png)
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+On Vercel, import this repository and select **`web`** as the Root Directory. Use the **Vite** framework preset, `npm run build` as the Build Command, and `dist` as the Output Directory. The landing site requires no environment variables.
+
+## Verification
+
+| Check | Evidence |
+| --- | --- |
+| Exact USDC settlement | [Mainnet transaction](https://explorer.solana.com/tx/3bQc6zF3aHrQyYrLP7kf6rzku78ebv5zkz5EZsa3RVtr94dSsG32iWYqPcyVhgGxGvXxFirY3SeTo1kjJL97LXQ1) credited **1.000000 USDC**. |
+| Exact SKR settlement | [Mainnet transaction](https://explorer.solana.com/tx/3h2UxUmMLrCvFUVFapGvDqVv4xShGEjndu1CMY3yFvJq822AnGPb8my8qHbjm84XQUyr4pCbSfYvT5RTvRhWWrdV) credited **98.969552 SKR**. |
+| Release integrity | [API and release notes](docs/api-notes.md) record APK checksums, credential scans, and clean-room evidence. |
+
+## Repository structure
+
+```text
+app/                Native Android app and wallet integration
+proxy/              Cloudflare Worker for CoinGecko
+web/                Vite landing site
+docs/design/        Approved design and side-by-side comparisons
+docs/screenshots/   Android captures
+docs/api-notes.md   API verification, transaction and release evidence
+SPEC.md             Product and verification requirements
+LICENSE             Apache License 2.0
+```
+
+## License
+
+Quits uses the [Apache License 2.0](LICENSE), matching the [Solana Mobile Expo template license](app/LICENSE). Third-party libraries and bundled fonts retain their own licenses.
