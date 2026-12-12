@@ -1,0 +1,814 @@
+{
+ "owner": "6HooG4nsnc4v331fMd79rmh4bvzvA6MaeMJgCJQUwJGo",
+ "shareUsd": 1,
+ "holdings": 88,
+ "priceFetchedAt": "2026-12-12T16:34:37.469Z",
+ "pnlFetchedAt": "2026-12-12T16:34:34.397Z",
+ "pnlRows": 100,
+ "cards": [
+  {
+   "mint": "So11111111111111111111111111111111111111112",
+   "symbol": "SOL",
+   "valueUsd": 7.0802,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 57.976191353848705,
+   "topPoolReserveUsd": 1846013560.1614,
+   "eligible": true
+  },
+  {
+   "mint": "6s2umN1sqM8mS8ERRmt9cqcFwAoWu5ofma7DN3KfFiue",
+   "symbol": "6s2umN",
+   "valueUsd": 0.0816,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.3769668008124861,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "4QhwAw8ituDjJbMMJG3zLLgHmrhL74WZ2BximAYYBAGS",
+   "symbol": "4QhwAw",
+   "valueUsd": 1.239,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0000010024854213081558,
+   "topPoolReserveUsd": 1894.823,
+   "eligible": true
+  },
+  {
+   "mint": "EZr3zaL9oojKAtpNUYEihk4zWoZxbcKrNUM6SjEeBAGS",
+   "symbol": "EZr3za",
+   "valueUsd": 1.1696,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000001938047091,
+   "topPoolReserveUsd": 2940.1773,
+   "eligible": true
+  },
+  {
+   "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "symbol": "USDC",
+   "valueUsd": 0.0011,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": "0.999892086869643989560418045422867559",
+   "priceUsd": 0.9993060464293619,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+   "symbol": "USDT",
+   "valueUsd": 0.0007,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": "0.999870032931111578079402428050785259",
+   "priceUsd": 0.998650731797537,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "cbLTC4T5NpzSUtQ7ekgEMZGaUPVJY1ko6BUikqa4gGf",
+   "symbol": "cbLTC4",
+   "valueUsd": 0.9117,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 39.01551567212487,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "4kjruqGHDsSqkMdFfCjV7Vb62HPFhtXyWc2t6JpQzDnz",
+   "symbol": "4kjruq",
+   "valueUsd": 0.0012,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0010856972095158097,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "52N8mH4XGpnsQJbpexD3oxw1G2zZn7m2jX6VSpkd6btd",
+   "symbol": "52N8mH",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "WLDTE73PPdfFFjhpBz8Yuhvx5N45gvgEgyMXqwa3rFn",
+   "symbol": "WLDTE7",
+   "valueUsd": 0.4062,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.20086214017382747,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "BjkFjremu5QC6qNwB6nw2Na528EwvtD5HwGRPfb9BAGS",
+   "symbol": "BjkFjr",
+   "valueUsd": 0.5968,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.00000333246519,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "5eENsWW9JfMzgRSPakQxUyiWo4cK9iQQnGJe6F4xBAGS",
+   "symbol": "5eENsW",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "6qyXMbv2boPybfcYAtnJHoPg8NX7PaNGHprJk9KTBAGS",
+   "symbol": "6qyXMb",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "2zCo6bUowJMvr89ajxuWsPadAqJ2F9akCkxumNsSdgsL",
+   "symbol": "2zCo6b",
+   "valueUsd": 0.1414,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.20724847065959046,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "CzwzQw6eGr9RjF3ZLmEPxcxspSk6csRg9Gpvsnycz5eD",
+   "symbol": "CzwzQw",
+   "valueUsd": 0.2713,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000008163325104785348,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "3VEdBZazrrBJ3yKUvybA5HYwAqwtJ2mPPGvUEjRZbonk",
+   "symbol": "3VEdBZ",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000001372709499,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "7MAe5N3p1ckRqFtwnzuLmhZ1bGygcB9KaagpqEJ8BAGS",
+   "symbol": "7MAe5N",
+   "valueUsd": 1.1239,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0000012645304767700895,
+   "topPoolReserveUsd": 2277.6273,
+   "eligible": true
+  },
+  {
+   "mint": "HSi9LptAQdDsCBSwVoyQ7HBhMMAi1yvbhwvNoYkGFW9D",
+   "symbol": "HSi9Lp",
+   "valueUsd": 0.0782,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 9.872135314e-7,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "3jXB2MhzxRwwbqadrVYcbiEPy6Vqb5UMXhHYYA5uBAGS",
+   "symbol": "3jXB2M",
+   "valueUsd": 1.3582,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000002736584526,
+   "topPoolReserveUsd": 2721.867,
+   "eligible": true
+  },
+  {
+   "mint": "8gr589YzYQNeVDJRpxaQGMdNzGSTEsL2g4Npq1wtBAGS",
+   "symbol": "8gr589",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "F8DXZJPgZPrMVkSjXn24jzcFS7fZ9QaFUGVwHDsupump",
+   "symbol": "F8DXZJ",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "6UtY9iTZMQQ5QZVrbzFnNaJntV7oySm9k97mvwnuZcxr",
+   "symbol": "6UtY9i",
+   "valueUsd": 0.003,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000839364875629906,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "9xGf827XZEShQq8AxeS3T27LAquDAibpTqDWtabUpump",
+   "symbol": "9xGf82",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "ANt31zPFtdqb327BxLcvPnSUSTMzm5Rf7xfKN5kbpump",
+   "symbol": "ANt31z",
+   "valueUsd": 0.0089,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000001494667256,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "4hyEfsqysJ6G4HzKdpu47fKfvjeptDohyMvoAL1aGRAV",
+   "symbol": "4hyEfs",
+   "valueUsd": 2.3873,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000001315493257123673,
+   "topPoolReserveUsd": 1302.2702,
+   "eligible": true
+  },
+  {
+   "mint": "8YAbUGjFgn6xH5gKjeQCZooWB9NmQekJFxyEkX48pump",
+   "symbol": "8YAbUG",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "CC5D6puFmcsnGaJh7kNXeAcRpL2SZzQfoQezvx45uKjt",
+   "symbol": "CC5D6p",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0000032593594022867134,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "8rkatUGY8nJPpSLa14vFEBCeuGy9kpfYkLos1wsJLcrg",
+   "symbol": "8rkatU",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "6vyfZPyz9TCAVR73SDY8PpgYGMFT5Mi2QQow7EXzpump",
+   "symbol": "6vyfZP",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "FhdbQi6VwXM5PfPtqNeyMH8B4vDKxuaEqYX22Sfdpump",
+   "symbol": "FhdbQi",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "59AXmkn5rQ6WkRpkqNz8JzXKtcpESbuW2Mf8N76ifoY",
+   "symbol": "59AXmk",
+   "valueUsd": 0.9035,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0000016061974518993793,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "5GmdzLSjooL2e4yTrnzMHSbARwuE4WkWHhtQ5jom6ZkX",
+   "symbol": "5GmdzL",
+   "valueUsd": 3.2869,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000012766922168990234,
+   "topPoolReserveUsd": 6308.3683,
+   "eligible": true
+  },
+  {
+   "mint": "DFMt2FyLpB6ekPNAzVErLXgpSnJ9CRf1VnxBAkTLpump",
+   "symbol": "DFMt2F",
+   "valueUsd": 0.1559,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0001327884490312063,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "6C1JdN6V7B4beZGxZxjhCGCncmWt22zD8i4Q4cq1pump",
+   "symbol": "6C1JdN",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "HpfpdYh8kaDU5BJHyTgJqshoybhCiT7x8CqwKSikpump",
+   "symbol": "HpfpdY",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "BbYjj2mdcWfs7iy5xYhVwhifYAVKk5tg6rD8spTofWdH",
+   "symbol": "BbYjj2",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000036564478172660746,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "7pVL46MuwmQn3bYM3DBKSS1ddNtRur6wEyS54pGPrAiJ",
+   "symbol": "7pVL46",
+   "valueUsd": 2.7434,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000001668470579,
+   "topPoolReserveUsd": 2542.4335,
+   "eligible": true
+  },
+  {
+   "mint": "8RVBk8vxLiUHueLUW1f4izFVqN3nWippLhkohKg6EGkS",
+   "symbol": "8RVBk8",
+   "valueUsd": 0.0102,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0028402334194849925,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "J6FZKLuYPuko9tSjTM4TYZBiEfsYSrqzGStbwFuWpump",
+   "symbol": "J6FZKL",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "Fwu1Fwpxi3zuk6BwYdJoD6HpjUkjjHgKJ5EPhbTopump",
+   "symbol": "Fwu1Fw",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "AgNyxjdT17R78aNCbooraENiJysDLNMZbZnPtRzpump",
+   "symbol": "AgNyxj",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "2mpYieemDDKgvjvYCWmQQqe25VQz3B36N5PZ9roppump",
+   "symbol": "2mpYie",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "2z1Aoiigvb5AEz74XCWgFQ9NLMTfuXGAj4gQqVeLpump",
+   "symbol": "2z1Aoi",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "D1daGWL56VrjVagTKsGQRJagpDzyXAGZFmGV6XrFpump",
+   "symbol": "D1daGW",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "GoDSW31bTxfkoup9yA1qcGGx9RMXdTEWgApv3xzBmoA",
+   "symbol": "GoDSW3",
+   "valueUsd": 3.2711,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0000018802869303041747,
+   "topPoolReserveUsd": 2300.3711,
+   "eligible": true
+  },
+  {
+   "mint": "CLhuAAZ2ZGnKPFPUaRvkGwza7TqgzDZ36mvuYGKN8NwJ",
+   "symbol": "CLhuAA",
+   "valueUsd": 0.5521,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 8.079622036e-7,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "HzMF5YvQGtyZCGGPGYiB2L1bFdk8sBuXDhodGF9Wpump",
+   "symbol": "HzMF5Y",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "9Wb1n6AP3mhm6sTeZcvrK4ZAXpX6Xh7N1grXQhuksLzr",
+   "symbol": "9Wb1n6",
+   "valueUsd": 0.6254,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000001261018005,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "FxQ5GbqCBxNHDpFTpiL9RDVHiP58ar5nMkR3eMwepump",
+   "symbol": "FxQ5Gb",
+   "valueUsd": 1.1964,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0000016029594583591602,
+   "topPoolReserveUsd": 1675.324,
+   "eligible": true
+  },
+  {
+   "mint": "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw",
+   "symbol": "Pren1F",
+   "valueUsd": 0.0001,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 812.2389921579986,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "4MMQY9bwkxxTtsK3W227Q5ABT6yFY8Pmn9Ze7wmAXKY8",
+   "symbol": "4MMQY9",
+   "valueUsd": 0.0062,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0012555263437751788,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "97YQ91oKBWLUrH9JJ85QUub6VFz86eChuaxK7yUtSmyv",
+   "symbol": "XSI",
+   "valueUsd": 2.0843,
+   "unrealized_pnl_usd": "-14.81269390876340201115120720556695183487173",
+   "average_buy_price_usd": "0.000017735376569043769436152765393417",
+   "priceUsd": 0.0000024394542134982328,
+   "topPoolReserveUsd": 4421.7688,
+   "eligible": true
+  },
+  {
+   "mint": "Ashf7mwajs2gWp9ase3jtQM4vMbWkyKb6DjQ6gBCvESY",
+   "symbol": "Ashf7m",
+   "valueUsd": 1.1141,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000002567421490962699,
+   "topPoolReserveUsd": 4378.7941,
+   "eligible": true
+  },
+  {
+   "mint": "22d23yaQdeB3c9D5vLn87yFSeYTmPQ7x583PxcK8pump",
+   "symbol": "22d23y",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "6xfCD17nTqpVtDwwALjFnchqxzQMMhocF7wELxC3pump",
+   "symbol": "6xfCD1",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "8HdzcabjCJQLQsnnoxEhC7HqEWnbkhmysNXzZbidpump",
+   "symbol": "8Hdzca",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "9hbzrGcuBBjqFhDgHzjF9jGPjWHZV6nRwjDeS38ypump",
+   "symbol": "9hbzrG",
+   "valueUsd": 0.9633,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0000021714395501546227,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+   "symbol": "HcRLc9",
+   "valueUsd": 0.0074,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.01675050972053096,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "Cy3tMYihpgaNX6Nc39hC81KFWC9thTSFSrHoUpUfpump",
+   "symbol": "Cy3tMY",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "BxsNVvPuvCmHJRE6LyzqFAVoiTNhdHUVAgKNZhvApump",
+   "symbol": "BxsNVv",
+   "valueUsd": 2.1182,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000002160698333093335,
+   "notChecked": "pool check skipped (rate budget)"
+  },
+  {
+   "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+   "symbol": "NV2RYH",
+   "valueUsd": 0.4557,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.002620600553354607,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+   "symbol": "DEW9dS",
+   "valueUsd": 0.0163,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.015848104090200946,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "2gTbp2gwH46rqExzabSyrdR3294SLwCp2rSqWDS6Sim1",
+   "symbol": "2gTbp2",
+   "valueUsd": 0.0103,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0000031399124246692356,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "DESwuRnMHpsUfLWPrF8s6Ph9LTAVyCrMUzwhcN8kSTNK",
+   "symbol": "FUSE",
+   "valueUsd": 3.0091,
+   "unrealized_pnl_usd": "-48.15233743276607221906850044085178197244132",
+   "average_buy_price_usd": "0.00002127240577248223878294877224604",
+   "priceUsd": 0.0000012714171166247976,
+   "notChecked": "pool check skipped (rate budget)"
+  },
+  {
+   "mint": "HgcxVs6kJhPAaGqnPNGaa7zYgNT49hJrLufiqcNMuYZT",
+   "symbol": "HgcxVs",
+   "valueUsd": 0.0018,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0005893581111922929,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "3HYvNoazvS9UnNzRH5RJST574Jj9RawNXSV9M79Gpump",
+   "symbol": "3HYvNo",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "Diob9X1HTEGsFpp6iuBSXyr91HF3pw7iKM8AEhHppump",
+   "symbol": "Diob9X",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "Ba5avByhVwnwzVtZEUTmaX862hYbShqFXMhxLPVktTho",
+   "symbol": "Ba5avB",
+   "valueUsd": null,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": null,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "H1unvm4JYjxfXvcKzvVVrYg3SGF1AaK8ZxfAEmpJxS6U",
+   "symbol": "H1unvm",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "CgwGf5EjivsWMxut2zHdi4RXkdeEXgZQkAAdmeCnpump",
+   "symbol": "CgwGf5",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "8RNUw4N655VSrZKuhGdywhbSMDTrheguFPfxbpE2NZHQ",
+   "symbol": "8RNUw4",
+   "valueUsd": 0.0038,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0012938358369564292,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "G4PF5viRAdYCA3QLf3g81J7NoWyMWoyZxMLJ52f4xon7",
+   "symbol": "G4PF5v",
+   "valueUsd": 2.9712,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000003701317074715229,
+   "notChecked": "pool check skipped (rate budget)"
+  },
+  {
+   "mint": "Cg1g9zBvydiuvCuqiLy5XrmR2LXyU54FGUHhzGVApump",
+   "symbol": "Cg1g9z",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "7krcanNAgHuundojTSTLT3bhMuCeptH5TByChuxLpump",
+   "symbol": "7krcan",
+   "valueUsd": 0.9998,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000003210462254584948,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+   "symbol": "NVDAx",
+   "valueUsd": 0.6046,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": "208.517559483943096484757181372715122314",
+   "priceUsd": 128.20441087786483,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "8oMvxgcBJtDGNSc8kogCEEFxSvvi7x6jHRfSWaiWpump",
+   "symbol": "8oMvxg",
+   "valueUsd": 3.4878,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000003833186939318478,
+   "notChecked": "pool check skipped (rate budget)"
+  },
+  {
+   "mint": "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+   "symbol": "DJTu7v",
+   "valueUsd": 0.1457,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 3.209195706385929,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "ECeHG9GFF5gfiAXJRtMXUmRJAA2HvEpCh7HsrQjLpump",
+   "symbol": "ECeHG9",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "EQddKRFCa5HoE3Epeb7s6EFxqSK7gLsYgQmFwxkxpump",
+   "symbol": "EQddKR",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "5STGgACfcBcWUkkVRrgw4xKyMtw7PqY4RDrdN42Wpump",
+   "symbol": "5STGgA",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "5LPUWuxVTfkEhGob1kyWgijbFse4icqqH7VTgY79pump",
+   "symbol": "5LPUWu",
+   "valueUsd": 0.0843,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000001750647184,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "EoC8TA2wiSgFzAXpYvczPQ7fwx8hHCdZwE4arHbupump",
+   "symbol": "EoC8TA",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "8DB8Fw5UiC1AzugQAfRyw3qL8omw772LJbdehNWhpump",
+   "symbol": "8DB8Fw",
+   "valueUsd": 2.0607,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.000001585992233,
+   "notChecked": "pool check skipped (rate budget)"
+  },
+  {
+   "mint": "4mTR4pBnoAPWxzvbK7L6HtRm1XXsxtaSUBUzEqSPEv1x",
+   "symbol": "4mTR4p",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "8t5C4AWDg4CroMChxdo7rG2e8nJM31QG2GG7Czx9X7x2",
+   "symbol": "8t5C4A",
+   "valueUsd": 0.0306,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0003879575068185397,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "B32ocrADBEo1XHsGVnxqP81SaK2NiZkQmmAoTnmT8Ybu",
+   "symbol": "B32ocr",
+   "valueUsd": 0.0071,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.003451199834833264,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "HuAXPyDWDaMYFKuwQHpqL1oPnj93zdzWmtvFGzCeCUa7",
+   "symbol": "HuAXPy",
+   "valueUsd": 0.0048,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.01190043816269134,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "HxxCe42L5d3zdacxQZHJdj33g7Pm8bJqjXVbTpoApump",
+   "symbol": "HxxCe4",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  }
+ ]
+}

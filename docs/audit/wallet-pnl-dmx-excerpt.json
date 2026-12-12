@@ -1,0 +1,46 @@
+{
+ "upstreamFetchedAt": "2026-12-12T16:31:07.334Z",
+ "wallet_address": "DmxEUYwgTX2qYnsf29LXBBScxYkKp1yn1Doodqf95SP7",
+ "total_tokens": 2309,
+ "token_stats_returned": 100,
+ "token_stats_sample": [
+  {
+   "network": "solana",
+   "address": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+   "symbol": "EURC",
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": "1.136412945502560063656660819805077912"
+  },
+  {
+   "network": "solana",
+   "address": "AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj",
+   "symbol": "syrupUSDC",
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": "1.193076270881717035145796710812983019"
+  },
+  {
+   "network": "solana",
+   "address": "DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM",
+   "symbol": "DUSD",
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": "0.0"
+  }
+ ],
+ "field_names": [
+  "network",
+  "address",
+  "name",
+  "symbol",
+  "decimals",
+  "realized_pnl_usd",
+  "unrealized_pnl_usd",
+  "average_buy_price_usd",
+  "average_sell_price_usd",
+  "total_buy_count",
+  "total_sell_count",
+  "total_buy_token_amount",
+  "total_sell_token_amount",
+  "total_buy_usd",
+  "total_sell_usd"
+ ]
+}

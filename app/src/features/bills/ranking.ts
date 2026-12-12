@@ -8,6 +8,7 @@ import { marketResponse } from './market'
 export const solMint = address('So11111111111111111111111111111111111111112')
 export const usdcMint = address('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')
 const token2022 = address('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb')
+const maxPoolChecks = 8
 
 export async function tokenAccount(owner: Address, mint: Address, tokenProgram = TOKEN_PROGRAM_ADDRESS as Address) {
   const [ata] = await findAssociatedTokenPda({ owner, mint, tokenProgram })
@@ -48,8 +49,25 @@ async function getHoldings(client: SolanaClient, owner: Address, signal: AbortSi
 
 type PriceData = { data: { attributes: { token_prices: Record<string, string> } } }
 type PoolData = { data: { attributes: { reserve_in_usd: string } }[] }
-type TokenPnl = { network: string; address: string; symbol: string; unrealized_pnl_usd: string | null }
+type TokenPnl = {
+  network: string
+  address: string
+  symbol: string
+  unrealized_pnl_usd: string | null
+  average_buy_price_usd?: string
+}
 type PnlData = { data: { attributes: { token_stats: TokenPnl[] } } }
+
+// CoinGecko gives unrealized PnL in USD and the average buy price. The percentage compares that buy price with
+// the current CoinGecko price, and is only shown when both agree on the direction.
+function pnlReason(label: string, profit: number, averageBuy: number, price: number) {
+  const percent = averageBuy > 0 ? (price / averageBuy - 1) * 100 : NaN
+  const showPercent = Number.isFinite(percent) && Math.sign(percent) === Math.sign(profit) && Math.abs(percent) >= 1
+  const size = showPercent ? Math.round(Math.abs(percent)) + '%' : '$' + Math.abs(profit).toFixed(2)
+  return profit > 0
+    ? `You're up ${size} on ${label}`
+    : `You're down ${size} on ${label}, paying with it locks in the loss`
+}
 
 export function useRanking(
   client: SolanaClient,
@@ -86,6 +104,18 @@ export function useRanking(
         }
       }
 
+      // Each pool check is one proxy request, and the proxy allows 30 per minute per IP. Wallets full of small
+      // tokens would use that up and break the rate refresh, so only the largest holdings are checked.
+      const valueUsd = (holding: Holding) =>
+        (Number(holding.amount) / 10 ** holding.decimals) * (prices.get(holding.mint)?.price ?? 0)
+      const poolChecked = new Set(
+        holdings
+          .filter((holding) => holding.mint !== settle && valueUsd(holding) >= shareUsd * 1.05)
+          .sort((a, b) => valueUsd(b) - valueUsd(a))
+          .map((holding) => holding.mint)
+          .filter((mint, index, list) => list.indexOf(mint) === index)
+          .slice(0, maxPoolChecks),
+      )
       const pools = new Map<Address, Promise<number | undefined>>()
       const cards = await Promise.all(
         holdings.map(async (holding): Promise<RankedToken> => {
@@ -108,6 +138,13 @@ export function useRanking(
             return { ...base, eligible: false, reason: 'Balance is below the share plus 5%' }
           }
           if (mint === settle) return { ...base, eligible: true, reason: 'No swap needed' }
+          if (!poolChecked.has(mint)) {
+            return {
+              ...base,
+              eligible: false,
+              reason: `Not checked: Quits checks your ${maxPoolChecks} largest holdings`,
+            }
+          }
 
           let pool = pools.get(mint)
           if (!pool) {
@@ -124,7 +161,7 @@ export function useRanking(
           const reason =
             base.profit === undefined || base.profit === 0
               ? 'Top pool liquidity $' + Math.round(liquidity).toLocaleString()
-              : `${base.profit > 0 ? 'Up' : 'Down'} $${Math.abs(base.profit).toFixed(2)} in unrealized profit/loss`
+              : pnlReason(label, base.profit, Number(pnl?.average_buy_price_usd), market.price)
           return { ...base, eligible: true, liquidity, reason }
         }),
       )

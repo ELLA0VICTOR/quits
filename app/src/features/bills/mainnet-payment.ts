@@ -13,6 +13,9 @@ import { type Bill, toAtomic, units } from './bill'
 import type { Quote } from './market'
 import { type RankedToken, tokenAccount } from './ranking'
 
+/** A Jupiter check that rules this token out for the payment. The pay screen marks the card as skipped. */
+export class TokenExcludedError extends UserFacingError {}
+
 const jupiter = 'https://api.jup.ag/swap/v1'
 const slippageBps = 50
 let nextRequestAt = 0
@@ -84,9 +87,11 @@ async function getQuote(input: Address, output: Address, amount: bigint, mode: J
   ) {
     throw new UserFacingError('Jupiter returned a quote for a different payment.')
   }
+  // priceImpactPct is a fraction: a 200,000 SOL quote returned 0.0330 for a measured 3.36% price drop.
   const impact = Number(quote.priceImpactPct)
-  if (!Number.isFinite(impact) || Math.abs(impact) > 0.01)
-    throw new UserFacingError('Jupiter price impact is above 1% for this token.')
+  if (!Number.isFinite(impact)) throw new UserFacingError('Jupiter did not report the price impact. Try again.')
+  if (Math.abs(impact) > 0.01)
+    throw new TokenExcludedError(`Jupiter price impact ${(Math.abs(impact) * 100).toFixed(1)}%, above 1%`)
   return quote
 }
 
@@ -141,7 +146,7 @@ export async function prepareMainnetPayment(
     if (!route) {
       let input = toAtomic(preview.usd / token.price, token.decimals)
       const estimate = await getQuote(token.mint, settleMint, input, 'ExactIn')
-      if (!estimate) throw new UserFacingError('Jupiter has no route for this token.')
+      if (!estimate) throw new TokenExcludedError('Jupiter has no route for this token')
       const output = BigInt(estimate.outAmount)
       if (output <= 0n) throw new UserFacingError('Jupiter returned no settlement amount.')
       const minimum = output * BigInt(10_000 - slippageBps)

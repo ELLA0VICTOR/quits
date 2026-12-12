@@ -334,3 +334,13 @@ Downloaded APK matches         0
 Tracked repository matches     0
 Git patch history matches      0
 ```
+
+### Audit checks, December 12
+
+**Wallet PnL fields.** `GET /wallet-pnl?owner=DmxEUYwgTX2qYnsf29LXBBScxYkKp1yn1Doodqf95SP7` returned 100 `token_stats` rows, the documented default (`per_page` accepts 1 to 300; there is no token filter). Row fields: `network`, `address`, `name`, `symbol`, `decimals`, `realized_pnl_usd`, `unrealized_pnl_usd` (nullable), `average_buy_price_usd`, `average_sell_price_usd`, `total_buy_count`, `total_sell_count`, `total_buy_token_amount`, `total_sell_token_amount`, `total_buy_usd`, `total_sell_usd`. Quits takes the direction from `unrealized_pnl_usd` and the percentage from `average_buy_price_usd` against the current CoinGecko token price. [Excerpt](audit/wallet-pnl-dmx-excerpt.json) · [CoinGecko wallet PnL reference](https://docs.coingecko.com/reference/wallet-pnl)
+
+```json
+{"symbol":"XSI","unrealized_pnl_usd":"-14.8126939087634","average_buy_price_usd":"0.0000177353765690437","priceUsd":0.0000024394542134982328}
+```
+
+**Jupiter `priceImpactPct` is a fraction.** The quote reference gives the type (string) without a unit. Live ExactIn SOL→USDC quotes: 20,000 SOL returned `0.00385` with a measured 0.445% price drop against a 0.01 SOL quote; 200,000 SOL returned `0.03298` with a measured 3.36% drop. Quits skips a token above `0.01` (1%). A $20 ExactIn quote for `4hyEfsqysJ6G4HzKdpu47fKfvjeptDohyMvoAL1aGRAV` returned `0.018354`, so that token would be skipped. [Raw quotes](audit/jupiter-impact.jsonl) · [$20 quotes](audit/jupiter-exactin-20usd.jsonl) · [Jupiter quote reference](https://developers.jup.ag/docs/api-reference/swap/quote)

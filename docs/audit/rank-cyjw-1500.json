@@ -1,0 +1,48 @@
+{
+ "owner": "CyJwKnLiiY4fmiwqMCSWFSHxo7T9Ubshgs2uRAuJCrk5",
+ "shareUsd": 1500,
+ "holdings": 4,
+ "priceFetchedAt": "2026-12-12T16:34:15.473Z",
+ "pnlFetchedAt": "2026-12-12T16:34:12.608Z",
+ "pnlRows": 0,
+ "cards": [
+  {
+   "mint": "So11111111111111111111111111111111111111112",
+   "symbol": "SOL",
+   "valueUsd": 0.1264,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 57.976191353848705,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "So11111111111111111111111111111111111111112",
+   "symbol": "So1111",
+   "valueUsd": 11131.9325,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 57.976191353848705,
+   "topPoolReserveUsd": 1846013560.1614,
+   "eligible": true
+  },
+  {
+   "mint": "2wcLGwpqTWTacxKt7VZtuAMexxiUiPjMEj351Y2jsgCN",
+   "symbol": "2wcLGw",
+   "valueUsd": null,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": null,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump",
+   "symbol": "7Vertk",
+   "valueUsd": 12039.4644,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.00004179812757312889,
+   "topPoolReserveUsd": 23294.8561,
+   "excluded": "Pool too thin for this payment"
+  }
+ ]
+}

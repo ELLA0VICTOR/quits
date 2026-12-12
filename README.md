@@ -60,6 +60,7 @@ To watch payment tracking on two devices, create a Devnet bill on the organizer 
 - [Proxy and configuration](#proxy-and-configuration)
 - [Landing site](#landing-site)
 - [Verification](#verification)
+- [Scope](#scope)
 - [Repository structure](#repository-structure)
 - [License](#license)
 
@@ -129,15 +130,16 @@ Creating a bill is a local action. Each signed payment carries a `quits:<id>` me
 | Decision | Data used |
 | --- | --- |
 | Convert a share | Supported currencies and USD rates convert between the organizer's and payer's currencies. A USD share settled in USDC uses its nominal amount. |
-| Rank payment tokens | CoinGecko prices value wallet holdings. Pool depth excludes thin markets, and available unrealized profit or loss helps order eligible cards. |
+| Rank payment tokens | CoinGecko prices value wallet holdings. A token is skipped with its reason when it has no price, the balance is below the share plus 5%, or its top pool holds less than 20 times the share. Wallet PnL orders tokens in profit above tokens at a loss ("You're down 86% on XSI, paying with it locks in the loss"). Without PnL data the screen says "Profit/loss unavailable". |
 | Explain price freshness | Each priced card shows when the Worker received the upstream price response. |
+| Preview on Devnet | Devnet payments use SOL. The pay screen can also preview the mainnet ranking for any address you enter, read-only. |
 | Settle in SKR | The Worker resolves the SKR mint from CoinGecko's token metadata. |
 
 [Data by CoinGecko API](https://www.coingecko.com/en/api) · [Request and response evidence](docs/api-notes.md)
 
 ## How Solana Mobile is used
 
-Quits is built from the official Solana Mobile Expo template. **Mobile Wallet Adapter** connects the payer's wallet and signs the reviewed transaction. On Devnet, that transaction contains a SOL transfer and memo. On Mainnet, Quits uses Jupiter's quote and swap instructions to settle the exact share. A payer already holding the settlement token can send it directly.
+Quits is built from the official Solana Mobile Expo template. **Mobile Wallet Adapter** connects the payer's wallet and signs the reviewed transaction. On Devnet, that transaction contains a SOL transfer and memo. On Mainnet, Quits uses Jupiter's quote and swap instructions to settle the exact share. When the payer taps **Pay with** a token whose Jupiter price impact is above 1%, or that has no route, the card is skipped with that reason. A payer already holding the settlement token can send it directly.
 
 The app checks the Seeker Genesis Token through the official SDK and shows a verified badge when the check is positive. Confirmed receipts link to Solana Explorer.
 
@@ -163,6 +165,11 @@ The Android app uses the deployed Quits Worker by default. The landing site runs
 ## Proxy and configuration
 
 [`.env.example`](.env.example) lists the Worker variable with a placeholder. Set the real value as a Wrangler secret. Keep signing material and local environment files outside Git.
+
+```sh
+# .env.example
+COINGECKO_API_KEY=your_coingecko_pro_api_key
+```
 
 ```sh
 npx wrangler deploy --config proxy/wrangler.jsonc
@@ -203,6 +210,12 @@ On Vercel, import this repository and select **`web`** as the Root Directory. Us
 | Clean-room payment | [Devnet transaction](https://explorer.solana.com/tx/2Wq7iZkD7k5zQNxoaZWuPBKnjwU8FRdt7KB5DztYXXC1Rhk7vR16EKsASEAJF2TnvUp4DYkV8LeN9c9bA8rqFjEY?cluster=devnet) confirmed on the fresh payer, updated the organizer's bill, and triggered the Android notification. |
 | Release integrity | [API and release notes](docs/api-notes.md) record APK checksums, credential scans, and clean-room evidence. |
 
+## Scope
+
+- **NFC tap to pay is not included.** QR codes and bill links are the only way to share a bill.
+- Payment alerts are local notifications from the organizer's open app. There is no push server.
+- The Seeker Genesis Token badge uses Solana Mobile's official check. It has not yet been seen with a wallet that holds an SGT.
+
 ## Repository structure
 
 ```text
@@ -212,6 +225,7 @@ web/                Vite landing site
 docs/design/        Approved design and side-by-side comparisons
 docs/screenshots/   Android captures
 docs/api-notes.md   API verification, transaction and release evidence
+docs/AUDIT.md       Requirement-by-requirement audit with evidence
 SPEC.md             Product and verification requirements
 LICENSE             Apache License 2.0
 ```

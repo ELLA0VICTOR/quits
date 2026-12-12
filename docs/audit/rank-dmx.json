@@ -1,0 +1,155 @@
+{
+ "owner": "DmxEUYwgTX2qYnsf29LXBBScxYkKp1yn1Doodqf95SP7",
+ "shareUsd": 1,
+ "holdings": 16,
+ "priceFetchedAt": "2026-12-12T16:32:33.997Z",
+ "pnlFetchedAt": "2026-12-12T16:31:07.334Z",
+ "pnlRows": 100,
+ "cards": [
+  {
+   "mint": "So11111111111111111111111111111111111111112",
+   "symbol": "SOL",
+   "valueUsd": 772.3501,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 57.976191353848705,
+   "topPoolReserveUsd": 1846013560.1614,
+   "eligible": true
+  },
+  {
+   "mint": "2nMPH9rrZwwYMxGg63JQKhEYyGWxRSyBvTDRqKgFZpzJ",
+   "symbol": "2nMPH9",
+   "valueUsd": 0.0172,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0001933915032119309,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "8iSLSBCnx8pnhsECSPHkLi44bG1KtzdEj7jaZzjNhoKw",
+   "symbol": "8iSLSB",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "E7kHVyAqwYYEmNd3ozqueqCgDC98PUVn9E2mCgqotUWY",
+   "symbol": "E7kHVy",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "5oSoANcLqQjEZ31ngvMmsd71LPUndwhKTe8bMmCysBMe",
+   "symbol": "5oSoAN",
+   "valueUsd": 1.0053,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0010582415132919436,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "6SWgjmuTyPAcYYU77Mzf1gE6QA7ZcZsbsfiThz2cW1VF",
+   "symbol": "6SWgjm",
+   "valueUsd": 0.0002,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0.0001323757042711852,
+   "excluded": "Balance is below the share plus 5%"
+  },
+  {
+   "mint": "9YtVWZtQauiBVccGG13YtydgMz4Zyjq6XLyz7a4HWGK",
+   "symbol": "9YtVWZ",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "H79ZWLCFTUChU3mybc5KLTj2cB11MqN1QceYgyaFRKbS",
+   "symbol": "H79ZWL",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "4LwGDECWps1795aDuxnHsu7w6t1RPErPhBsq6b1PnCyy",
+   "symbol": "4LwGDE",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "EuizoW12EmgyXpst8whHv5gd9HZcu1urZRjS2E2gCAri",
+   "symbol": "EuizoW",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "Ao9t64WiGhtj949182zzybyZWxTYpAVCFxhNdtf2Bo3i",
+   "symbol": "Ao9t64",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "HFPywkKzBRknPaZvgLLriQvvkbSqP4ZfBSsn22aYsesX",
+   "symbol": "HFPywk",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "G24LDaoVU5UHWoRw21CV4w1ReMyS1NVX6QChhcQ4GPP4",
+   "symbol": "G24LDa",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "F3XHkRrzL3Pbo6E9Eo86ouPCgjTepsXd3zFZaX6zAmMT",
+   "symbol": "F3XHkR",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "6QHFM1ittPaBS8KmPdcEguWQn2k6fWPWS78bPuv4sGf7",
+   "symbol": "6QHFM1",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  },
+  {
+   "mint": "6mvwMmLB3VbR9PKtYimqs7KKcgN6KspEX1CNq8VQpump",
+   "symbol": "6mvwMm",
+   "valueUsd": 0,
+   "unrealized_pnl_usd": null,
+   "average_buy_price_usd": null,
+   "priceUsd": 0,
+   "excluded": "CoinGecko price unavailable"
+  }
+ ]
+}

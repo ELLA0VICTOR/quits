@@ -217,7 +217,7 @@ export default function Organizer() {
   let preview
   let quoteError
   try {
-    preview = bill && !rates.error ? quote(bill, bill.cur, rates.data) : null
+    preview = bill ? quote(bill, bill.cur, rates.data) : null
   } catch (error) {
     quoteError = message(error)
   }
@@ -337,7 +337,10 @@ export default function Organizer() {
           alerts.error ||
           (payments.error && 'Could not refresh payments on Solana. The bill will keep checking.') ||
           (skr.error && message(skr.error)) ||
-          (rates.error && message(rates.error)) ||
+          (rates.error &&
+            (rates.data
+              ? 'Rate refresh failed. Showing the last rate, fetched at the time below.'
+              : message(rates.error))) ||
           quoteError
         }
       />

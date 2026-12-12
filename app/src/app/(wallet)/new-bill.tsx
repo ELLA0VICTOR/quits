@@ -43,7 +43,7 @@ export default function NewBill() {
   let preview
   let quoteError
   try {
-    preview = ready && !rates.error ? quote({ total, cur, n, settle }, cur, rates.data) : null
+    preview = ready ? quote({ total, cur, n, settle }, cur, rates.data) : null
   } catch (error) {
     quoteError = message(error)
   }
@@ -105,7 +105,10 @@ export default function NewBill() {
           error ||
           (!account ? 'Connect a wallet first.' : !net ? 'Switch to Devnet or Mainnet to create a bill.' : '') ||
           (currencies.error && message(currencies.error, 'Could not load the currency list.')) ||
-          (rates.error && message(rates.error, 'Could not load the exchange rate.')) ||
+          (rates.error &&
+            (rates.data
+              ? 'Rate refresh failed. Showing the last rate, fetched at the time below.'
+              : message(rates.error, 'Could not load the exchange rate.'))) ||
           (settle === 'SKR' && skr.error && message(skr.error, 'Could not load the SKR settlement mint.')) ||
           quoteError
         }

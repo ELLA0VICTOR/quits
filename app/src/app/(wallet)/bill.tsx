@@ -1,14 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useQuery } from '@tanstack/react-query'
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { isAddress, type Address } from '@solana/kit'
+import { createSolanaMainnet, useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { createSolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { type Bill, decodeBill, explorer, money, sol } from '@/features/bills/bill'
 import { localCurrency, type Quote, quote, useCurrencies, useRates, useSkrMint } from '@/features/bills/market'
 import { confirmPayment, paidShares, prepareBillPayment, useBillPayments } from '@/features/bills/payments'
-import { prepareMainnetPayment } from '@/features/bills/mainnet-payment'
+import { prepareMainnetPayment, TokenExcludedError } from '@/features/bills/mainnet-payment'
 import { type RankedToken, usdcMint, useRanking } from '@/features/bills/ranking'
 import {
   Action,
@@ -18,6 +20,7 @@ import {
   Copy,
   CurrencyPicker,
   ErrorText,
+  Field,
   Heading,
   message,
   Panel,
@@ -31,6 +34,7 @@ import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-bu
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
 
 const { color, radius, space } = quits
+const mainnetPreview = createSolanaClient(createSolanaMainnet({ url: 'https://api.mainnet-beta.solana.com' }))
 
 type Amounts = {
   pay: string
@@ -66,6 +70,7 @@ export default function PayBill() {
   const [submitted, setSubmitted] = useState<{ key: string; payment: Payment }>()
   const [busy, setBusy] = useState(false)
   const [selection, selectToken] = useState<{ bill: string; key: string }>()
+  const [skipped, setSkipped] = useState<Record<string, string>>({})
   const reducedMotion = useReducedMotion()
   const operation = useRef(false)
   const cur = currency || localCurrency(currencies.data)
@@ -114,7 +119,7 @@ export default function PayBill() {
   let preview: Quote | null = null
   let quoteError
   try {
-    preview = bill && !rates.error ? quote(bill, cur, rates.data) : null
+    preview = bill ? quote(bill, cur, rates.data) : null
   } catch (error) {
     quoteError = message(error)
   }
@@ -135,13 +140,19 @@ export default function PayBill() {
             pay: sol(preview.lamports),
             receives: sol(preview.lamports),
             payerAmount: preview.payerAmount,
+            priceFetchedAt: rates.data?.upstreamFetchedAt,
           }))
         : token && mint
           ? prepareMainnetPayment(bill, preview, token, mint, options)
           : Promise.reject(new Error('Choose a payment token.'))
     void tx
       .then((value) => setPrepared({ ...value, quote: preview, currency: cur, payer: account.address }))
-      .catch((error) => setError(message(error, 'The network could not prepare this payment. Try again.')))
+      .catch((error) => {
+        if (error instanceof TokenExcludedError && token) {
+          setSkipped((current) => ({ ...current, [bill.id + ':' + tokenKey(token)]: error.message }))
+          setError(token.label + ' was skipped: ' + error.message + '. Choose another token.')
+        } else setError(message(error, 'The network could not prepare this payment. Try again.'))
+      })
       .finally(() => {
         operation.current = false
         setBusy(false)
@@ -165,6 +176,7 @@ export default function PayBill() {
             {payment.pay ?? sol(BigInt(payment.lamports ?? '0'))} · {money(payment.payerAmount, payment.currency)}
           </Copy>
           {payment.receives && <Body>Organizer receives {payment.receives}</Body>}
+          {payment.currency !== bill.cur && <Body>Bill share {money(Number(bill.total) / bill.n, bill.cur)}</Body>}
         </Panel>
         {payment.priceFetchedAt && <Body>Price fetched {new Date(payment.priceFetchedAt).toLocaleString()}</Body>}
         <Copy type="mono" selectable style={styles.signature}>
@@ -199,8 +211,12 @@ export default function PayBill() {
       </Screen>
     )
 
-  const cards = ranking.data?.cards ?? []
-  const tokenKey = (token: RankedToken) => token.mint + String(token.native)
+  const cards = (ranking.data?.cards ?? [])
+    .map((token) => {
+      const reason = skipped[bill.id + ':' + tokenKey(token)]
+      return reason ? { ...token, eligible: false, reason } : token
+    })
+    .sort((a, b) => Number(b.eligible) - Number(a.eligible))
   const best = cards.find((token) => token.eligible)
   const selected =
     (selection?.bill === bill.id && cards.find((token) => token.eligible && tokenKey(token) === selection.key)) || best
@@ -265,7 +281,10 @@ export default function PayBill() {
           (receipt.error && 'Could not read prior payment status.') ||
           (tracking.error && 'Could not check this bill on Solana. Try again before paying.') ||
           (currencies.error && message(currencies.error, 'Could not load the currency list.')) ||
-          (rates.error && message(rates.error, 'Could not load the exchange rate.')) ||
+          (rates.error &&
+            (rates.data
+              ? 'Rate refresh failed. Showing the last rate, fetched at the time below.'
+              : message(rates.error, 'Could not load the exchange rate.'))) ||
           (skr.error && message(skr.error, 'Could not load the SKR settlement mint.')) ||
           (ranking.error && message(ranking.error, 'Could not load your wallet balances or market data.')) ||
           quoteError
@@ -295,13 +314,16 @@ export default function PayBill() {
           <Copy type="medium">Pay with</Copy>
           {isDevnet ? (
             preview && (
-              <TokenCard
-                symbol="SOL"
-                reason="Devnet: SOL only"
-                amount={sol(preview.lamports).replace(/ SOL$/, '')}
-                best
-                selected
-              />
+              <>
+                <TokenCard
+                  symbol="SOL"
+                  reason="Devnet: SOL only"
+                  amount={sol(preview.lamports).replace(/ SOL$/, '')}
+                  best
+                  selected
+                />
+                <MainnetRankingPreview shareUsd={preview.usd} />
+              </>
             )
           ) : (
             <>
@@ -314,19 +336,9 @@ export default function PayBill() {
                     key={tokenKey(token)}
                     symbol={token.label}
                     reason={token.reason}
-                    amount={
-                      token.eligible && token.price && preview
-                        ? (preview.usd / token.price).toLocaleString(undefined, {
-                            maximumFractionDigits: Math.min(12, token.decimals),
-                          })
-                        : undefined
-                    }
-                    value={token.eligible && token.price && preview ? money(preview.usd, 'usd') : undefined}
-                    fetched={
-                      token.fetchedAt
-                        ? 'Price fetched ' + new Date(token.fetchedAt).toLocaleString()
-                        : 'Price fetch time unavailable'
-                    }
+                    amount={preview ? tokenAmount(token, preview.usd) : undefined}
+                    value={preview && tokenAmount(token, preview.usd) ? money(preview.usd, 'usd') : undefined}
+                    fetched={fetchedLabel(token)}
                     best={token === best}
                     selected={token === selected}
                     excluded={!token.eligible}
@@ -427,6 +439,92 @@ export default function PayBill() {
   )
 }
 
+function tokenKey(token: RankedToken) {
+  return token.mint + String(token.native)
+}
+
+function tokenAmount(token: RankedToken, shareUsd: number) {
+  return token.eligible && token.price
+    ? (shareUsd / token.price).toLocaleString(undefined, { maximumFractionDigits: Math.min(12, token.decimals) })
+    : undefined
+}
+
+function fetchedLabel(token: RankedToken) {
+  return token.fetchedAt
+    ? 'Price fetched ' + new Date(token.fetchedAt).toLocaleString()
+    : 'Price fetch time unavailable'
+}
+
+/** Read-only: ranks a mainnet address's holdings for a USDC settlement. The Devnet payment still uses SOL. */
+function MainnetRankingPreview({ shareUsd }: { shareUsd: number }) {
+  const [input, setInput] = useState('')
+  const [owner, setOwner] = useState<Address>()
+  const [invalid, setInvalid] = useState(false)
+  const ranking = useRanking(mainnetPreview, owner, usdcMint, shareUsd)
+  const cards = ranking.data?.cards ?? []
+  const best = cards.find((token) => token.eligible)
+  return (
+    <View style={styles.preview}>
+      <Copy type="medium">Preview a mainnet ranking</Copy>
+      <Copy type="small" tone="muted">
+        Enter any mainnet address to see how Quits would rank its tokens for this share settled in USDC. Nothing is
+        signed. This Devnet payment still uses SOL.
+      </Copy>
+      <Field
+        accessibilityLabel="Mainnet address to preview"
+        placeholder="Mainnet address"
+        value={input}
+        onChangeText={(value) => {
+          setInput(value)
+          setInvalid(false)
+        }}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+      <Action
+        title={ranking.isFetching ? 'Checking mainnet balances and liquidity…' : 'Preview ranking'}
+        secondary
+        disabled={!input.trim() || ranking.isFetching}
+        onPress={() => {
+          const value = input.trim()
+          if (isAddress(value)) setOwner(value)
+          else setInvalid(true)
+        }}
+      />
+      <ErrorText
+        message={
+          (invalid && 'Enter a valid Solana address.') ||
+          (ranking.error && message(ranking.error, 'Could not load that wallet or its market data.')) ||
+          undefined
+        }
+      />
+      {owner && ranking.data && (
+        <>
+          <Copy type="small" tone="muted">
+            Preview using the mainnet holdings of {owner.slice(0, 4)}…{owner.slice(-4)}
+          </Copy>
+          {!ranking.data.pnlAvailable && <Body>Profit/loss unavailable</Body>}
+          {cards.length === 0 && <Body>No spendable tokens found in this wallet.</Body>}
+          <View style={styles.cards}>
+            {cards.map((token) => (
+              <TokenCard
+                key={tokenKey(token)}
+                symbol={token.label}
+                reason={token.reason}
+                amount={tokenAmount(token, shareUsd)}
+                value={tokenAmount(token, shareUsd) ? money(shareUsd, 'usd') : undefined}
+                fetched={fetchedLabel(token)}
+                best={token === best}
+                excluded={!token.eligible}
+              />
+            ))}
+          </View>
+        </>
+      )}
+    </View>
+  )
+}
+
 function TokenCard({
   symbol,
   reason,
@@ -511,6 +609,7 @@ const styles = StyleSheet.create({
   organizer: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.row },
   share: { gap: 2 },
   cards: { gap: 8 },
+  preview: { gap: space.block, marginTop: space.block },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

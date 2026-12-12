@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
 import { AndroidImportance } from 'expo-notifications'
 import { useEffect, useState } from 'react'
-import { type Bill, sol, units } from './bill'
+import { type Bill, money, sol, units } from './bill'
 import type { Payment } from './payments'
 
 const channelId = 'bill-payments'
@@ -49,9 +49,14 @@ export function usePaymentAlerts(bill?: Bill, payments?: Payment[]) {
         try {
           if (await AsyncStorage.getItem(identifier)) return
           const amount = bill.settle === 'SOL' ? sol(payment.amount) : units(payment.amount, 6) + ' ' + bill.settle
+          const payer = payment.payer.slice(0, 4) + '…' + payment.payer.slice(-4)
+          const share = money(Number(bill.total) / bill.n, bill.cur)
           await Notifications.scheduleNotificationAsync({
             identifier,
-            content: { title: 'Payment received', body: amount + ' · ' + (bill.note || 'Quits bill') },
+            content: {
+              title: 'Payment received',
+              body: `${payer} paid a ${share} share: ${amount} · ${bill.note || 'Quits bill'}`,
+            },
             trigger: { channelId },
           })
           await AsyncStorage.setItem(identifier, 'sent')
