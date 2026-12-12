@@ -319,3 +319,18 @@ The payer receipt showed **98.969552 SKR**. Mainnet `getTransaction` verified th
 ### Phase 4 release APK
 
 Version `0.4.0` (code 4) ships `arm64-v8a` and `x86_64`. APK Signature Schemes v2 and v3 verified with the same release certificate used for v0.3.0. SHA-256 `248317bc3dd1f4a17f87380504bc0aadd9581b5f9b7547fbf417fa949e3d7eb8`. [GitHub release](https://github.com/ELLA0VICTOR/quits/releases/tag/v0.4.0)
+
+### Phase 4 clean-room checks
+
+1. Booted a new Android 35 x86_64 emulator and verified its third-party package list was empty.
+2. Installed the official Fake Wallet APK. Its SHA-256 matched `62e7e86bac175702d4517c15574caabb776eae250c790e6476666b9c5329eab4`. Generated a fresh payer account in Fake Wallet.
+3. Downloaded the APK from the published README, verified the release SHA-256 above, and installed it on both the fresh payer and the organizer. Both devices reported version `0.4.0` (code 4).
+4. Opened Quits on Devnet, authorized Fake Wallet through MWA, and verified the in-app airdrop showed the faucet fallback. After the user supplied Devnet SOL, opened the published demo bill as a native deep link, reviewed the $0.10 share, and signed once in Fake Wallet. Quits showed **Payment confirmed**. The Devnet transaction finalized at slot `532318162` with memo `quits:J5yQzFHC`, a transfer of `1721663` lamports, and a `5000` lamport fee. [Devnet transaction](https://explorer.solana.com/tx/2Wq7iZkD7k5zQNxoaZWuPBKnjwU8FRdt7KB5DztYXXC1Rhk7vR16EKsASEAJF2TnvUp4DYkV8LeN9c9bA8rqFjEY?cluster=devnet)
+5. On the second device, the organizer's bill advanced from **1 of 4 paid** to **2 of 4 paid** and showed the payment row for **0.001721663 SOL**. Android posted **Payment received** with a notification tag containing the exact transaction signature.
+6. The credential-shaped scan returned zero results on the APK downloaded from the release, the tracked tree, and the full Git patch history.
+
+```text
+Downloaded APK matches         0
+Tracked repository matches     0
+Git patch history matches      0
+```

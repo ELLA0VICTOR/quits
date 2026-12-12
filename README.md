@@ -200,6 +200,7 @@ On Vercel, import this repository and select **`web`** as the Root Directory. Us
 | --- | --- |
 | Exact USDC settlement | [Mainnet transaction](https://explorer.solana.com/tx/3bQc6zF3aHrQyYrLP7kf6rzku78ebv5zkz5EZsa3RVtr94dSsG32iWYqPcyVhgGxGvXxFirY3SeTo1kjJL97LXQ1) credited **1.000000 USDC**. |
 | Exact SKR settlement | [Mainnet transaction](https://explorer.solana.com/tx/3h2UxUmMLrCvFUVFapGvDqVv4xShGEjndu1CMY3yFvJq822AnGPb8my8qHbjm84XQUyr4pCbSfYvT5RTvRhWWrdV) credited **98.969552 SKR**. |
+| Clean-room payment | [Devnet transaction](https://explorer.solana.com/tx/2Wq7iZkD7k5zQNxoaZWuPBKnjwU8FRdt7KB5DztYXXC1Rhk7vR16EKsASEAJF2TnvUp4DYkV8LeN9c9bA8rqFjEY?cluster=devnet) confirmed on the fresh payer, updated the organizer's bill, and triggered the Android notification. |
 | Release integrity | [API and release notes](docs/api-notes.md) record APK checksums, credential scans, and clean-room evidence. |
 
 ## Repository structure
