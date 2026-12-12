@@ -1,3 +1,4 @@
+import { UserFacingError } from '@/features/wallet/util/format-error'
 import { address, type Address } from '@solana/kit'
 import { findAssociatedTokenPda, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
 import { useQuery } from '@tanstack/react-query'
@@ -62,14 +63,14 @@ export function useRanking(
     staleTime: 45_000,
     retry: false,
     queryFn: async ({ signal }) => {
-      if (!owner || !settle || !shareUsd) throw new Error('Payment details are missing.')
+      if (!owner || !settle || !shareUsd) throw new UserFacingError('Payment details are missing.')
       const [holdings, pnl] = await Promise.all([
         getHoldings(client, owner, signal),
         marketResponse<PnlData>('/wallet-pnl?owner=' + owner, signal).catch(() => undefined),
       ])
       const stats = pnl?.data?.data?.attributes?.token_stats?.filter((entry) => entry.network === 'solana') ?? []
       const mints = [...new Set(holdings.map((holding) => holding.mint))].sort()
-      const prices = new Map<Address, { price: number; fetchedAt?: string }>()
+      const prices = new Map<Address, { price?: number; fetchedAt?: string }>()
       for (let start = 0; start < mints.length; start += 100) {
         const batch = mints.slice(start, start + 100)
         const { data, upstreamFetchedAt } = await marketResponse<PriceData>(
@@ -78,7 +79,10 @@ export function useRanking(
         )
         for (const mint of batch) {
           const price = Number(data.data.attributes.token_prices[mint])
-          if (Number.isFinite(price) && price > 0) prices.set(mint, { price, fetchedAt: upstreamFetchedAt })
+          prices.set(mint, {
+            price: Number.isFinite(price) && price > 0 ? price : undefined,
+            fetchedAt: upstreamFetchedAt,
+          })
         }
       }
 
@@ -99,7 +103,7 @@ export function useRanking(
                   ? 'SKR'
                   : pnl?.symbol || mint.slice(0, 6) + '…' + mint.slice(-4)
           const base = { ...holding, ...market, label, profit: Number.isFinite(profit) ? profit : undefined }
-          if (!market) return { ...base, eligible: false, reason: 'CoinGecko price unavailable' }
+          if (!market?.price) return { ...base, eligible: false, reason: 'CoinGecko price unavailable' }
           if ((Number(amount) / 10 ** decimals) * market.price < shareUsd * 1.05) {
             return { ...base, eligible: false, reason: 'Balance is below the share plus 5%' }
           }

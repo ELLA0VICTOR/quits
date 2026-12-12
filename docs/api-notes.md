@@ -247,3 +247,41 @@ Mainnet RPC returned the following finalized result. Both signature feeds contai
 ```
 
 The swap consumed 0.017840654 SOL. The network fee was 0.000074429 SOL. The payer funded two USDC token accounts at 0.000754475 SOL each. The confirmation sheet showed the organizer's account deposit, and Jupiter also created an empty payer USDC ATA at `BkpYE19LvE5qsVqvHXsvq6fy67pbem9K9Hk3vUQt9BUW`. The payer retained 0.034375967 SOL, plus the deposit held in its new token account. The organizer's live rate preview refreshed after signing and its payment row showed the actual credited amount.
+
+### Exact USDC rerun before Phase 3
+
+The first payment was ExactOut, with the organizer's ATA as `destinationTokenAccount`. Its requested output was 1.000296 USDC because the app divided the $1 share by CoinGecko's USDC/USD rate. USD bills settled in USDC now use the nominal share. A live Jupiter quote returned `{"swapMode":"ExactOut","outAmount":"1000000"}` and the instructions included the organizer's ATA as the writable destination. The app omits any unreferenced payer settlement ATA setup. When a route needs a new payer settlement account, the confirmation lists its deposit and the same transaction closes the account after the swap. Existing accounts remain open.
+
+The rerun finalized at slot `480387744` with memo `quits:oEbzfeDI`. The organizer's ATA `3UGWpBLnEtAamWRCyKANMboXwnu9f16aHDiMSYHWKDcf` increased by `1000000` base units. The organizer app displayed **2 of 2 paid** and **Paid 1 USDC**. The existing payer ATA was referenced by Jupiter and stayed at zero, with no create instruction or new deposit. The network fee was 0.000105 SOL. [Mainnet rerun](https://explorer.solana.com/tx/3bQc6zF3aHrQyYrLP7kf6rzku78ebv5zkz5EZsa3RVtr94dSsG32iWYqPcyVhgGxGvXxFirY3SeTo1kjJL97LXQ1)
+
+- **Wallet PnL** The Analyst endpoint returned populated token statistics for a public wallet with recorded trades. The fresh payer's ranking showed **Profit/loss unavailable**, consistent with its empty token statistics.
+- **SGT** The official `hasSeekerGenesisToken` method made live mainnet RPC checks and returned `false` for both test wallets. The badges stayed hidden on both accounts.
+- **SKR** The mainnet new-bill screen showed **Receive in SKR** and fetched a live preview of `116.831301 SKR` for the $1 share. `/skr-mint` returned the documented mint. This check covered bill creation and preview.
+
+### Phase 3 CoinGecko attribution audit
+
+Each surface below uses the shared **Data by CoinGecko API** link to `https://www.coingecko.com/en/api`.
+
+| Surface | Data displayed |
+| --- | --- |
+| New bill | Supported currency, share conversion, and optional SKR preview |
+| Currency picker | Supported currency list on New bill and Pay |
+| Organizer bill | Converted share and reference-rate time |
+| Pay and token ranking | Converted amount, market-priced token cards, liquidity, and available profit/loss |
+| Payment confirmation | Quoted amount in the payer's currency and available market timestamps |
+| Payment receipt | Saved conversion and market timestamps used for the payment |
+
+Each token card shows the Worker `upstreamFetchedAt` time or says the fetch time is unavailable. Android payment alerts are local to the organizer. The bill polls while open and for up to 15 seconds after it goes to the background, subject to Android scheduling.
+
+### Phase 3 Android artifact and key scan
+
+The signed `v0.3.0` APK contains `arm64-v8a` and `x86_64`. Android build tools verified one `Quits Android Release` signer with APK Signature Schemes v2 and v3. SHA-256 `7870539916957f3ec5655600847a44c6183ce2891044468b72d323ab89ac8977`.
+
+The case-insensitive literal `CG-` scan of extracted APK strings was nonempty. Every match was a `tcg-*` object identifier in the template's QuickCrypto library and matched OpenSSL's published registry. A scan for a standalone CoinGecko credential prefix returned zero. [OpenSSL object identifiers](https://raw.githubusercontent.com/openssl/openssl/openssl-3.6.2/crypto/objects/objects.txt)
+
+```text
+lib/arm64-v8a/libQuickCrypto.so  129 literal matches, 129 OpenSSL identifiers
+lib/x86_64/libQuickCrypto.so   129 literal matches, 129 OpenSSL identifiers
+Standalone credential-shaped matches: 0
+Unverified literal matches: 0
+```

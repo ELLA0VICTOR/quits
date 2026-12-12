@@ -1,44 +1,81 @@
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { createSolanaRpc, devnet, lamports } from '@solana/kit'
+import * as Clipboard from 'expo-clipboard'
 import { useRouter } from 'expo-router'
 import { Linking, View } from 'react-native'
 import { money, readBills } from '@/features/bills/bill'
-import { Action, Body, Heading } from '@/features/bills/ui'
+import { confirmPayment } from '@/features/bills/payments'
+import { Action, Body, ErrorText, Heading, message, Panel } from '@/features/bills/ui'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { WalletFeatureConnected } from '@/features/wallet/wallet-feature-connected'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
+import { UserFacingError } from '@/features/wallet/util/format-error'
 
 export function WalletFeatureEntry() {
   const wallet = useMobileWallet()
   const { account, connect } = wallet
   const router = useRouter()
-  const { cluster } = useAppCluster()
+  const { client, cluster } = useAppCluster()
+  const queries = useQueryClient()
   const { data: bills } = useQuery({ queryKey: ['local-bills'], queryFn: readBills, enabled: !!account })
+  const airdrop = useMutation({
+    mutationFn: async (owner: NonNullable<typeof account>['address']) => {
+      if (cluster.id !== 'solana:devnet') return
+      const signature = await createSolanaRpc(devnet(cluster.url))
+        .requestAirdrop(owner, lamports(1_000_000_000n))
+        .send()
+        .catch(() => {
+          throw new UserFacingError('The Devnet RPC could not send test SOL. Use the Solana Faucet below.')
+        })
+      await confirmPayment(client, signature)
+      await queries.invalidateQueries({ queryKey: ['get-balance', cluster.id, cluster.url, owner] })
+    },
+  })
 
   return (
     <ShellUiPage>
       {account ? (
         <>
-          <View className="gap-3">
+          <Panel>
+            <Heading>Split a bill</Heading>
             <Action
               title="New bill"
               disabled={cluster.id !== 'solana:devnet' && cluster.id !== 'solana:mainnet'}
               onPress={() => router.push('/new-bill')}
             />
             <Action title="Scan to pay" secondary onPress={() => router.push('/scan')} />
-          </View>
+          </Panel>
           <WalletFeatureConnected account={account} wallet={wallet} />
           {cluster.id === 'solana:devnet' && (
-            <Action
-              title="Get test SOL from Solana Faucet"
-              secondary
-              onPress={() => {
-                void Linking.openURL('https://faucet.solana.com')
-              }}
-            />
+            <View className="gap-3">
+              <Action
+                title={airdrop.isPending ? 'Requesting test SOL…' : 'Airdrop 1 Devnet SOL'}
+                secondary
+                disabled={airdrop.isPending}
+                onPress={() => airdrop.mutate(account.address)}
+              />
+              {airdrop.isSuccess && <Body>Devnet SOL received.</Body>}
+              <ErrorText
+                message={
+                  airdrop.error
+                    ? message(airdrop.error, 'Could not confirm the airdrop. Refresh your balance before retrying.')
+                    : undefined
+                }
+              />
+              <Action
+                title="Open Solana Faucet"
+                secondary
+                onPress={() =>
+                  void Clipboard.setStringAsync(account.address)
+                    .then(() => Linking.openURL('https://faucet.solana.com'))
+                    .catch(() => Linking.openURL('https://faucet.solana.com'))
+                }
+              />
+            </View>
           )}
-          {!!bills?.some(({ bill }) => bill.to === account.address) && (
+          {bills?.some(({ bill }) => bill.to === account.address) ? (
             <View className="gap-3">
               <Heading>Recent bills</Heading>
               {bills
@@ -53,16 +90,19 @@ export function WalletFeatureEntry() {
                   />
                 ))}
             </View>
+          ) : (
+            <Body>Bills you create will appear here.</Body>
           )}
         </>
       ) : (
-        <View className="gap-3">
-          <Body>Connect a wallet to create or pay a bill.</Body>
+        <Panel>
+          <Heading>Connect your wallet</Heading>
+          <Body>Connect a Solana Mobile wallet to create or pay a bill.</Body>
           <WalletUiConnectButton connect={connect} size="lg">
             Connect Wallet
           </WalletUiConnectButton>
           <Action title="Scan to pay" secondary onPress={() => router.push('/scan')} />
-        </View>
+        </Panel>
       )}
     </ShellUiPage>
   )

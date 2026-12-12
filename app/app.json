@@ -9,6 +9,7 @@
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "package": "com.anonymous.app",
+      "versionCode": 3,
       "predictiveBackGestureEnabled": false
     },
     "experiments": {
@@ -20,6 +21,7 @@
       "icon": "./assets/expo.icon"
     },
     "name": "Quits",
+    "version": "0.3.0",
     "orientation": "portrait",
     "plugins": [
       [
@@ -43,6 +45,7 @@
       "expo-status-bar",
       "expo-font",
       "expo-localization",
+      "expo-notifications",
       ["expo-camera", { "recordAudioAndroid": false }]
     ],
     "scheme": ["app", "quits"],

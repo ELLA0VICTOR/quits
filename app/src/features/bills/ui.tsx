@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FlatList, Linking, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import type { TextInputProps } from 'react-native'
+import { formatError } from '@/features/wallet/util/format-error'
 
 export function Action({
   title,
@@ -19,8 +20,8 @@ export function Action({
       onPress={onPress}
       disabled={disabled}
       className={
-        'min-h-12 justify-center rounded-xl px-4 py-3 ' +
-        (secondary ? 'border border-slate-400' : 'bg-indigo-700') +
+        'min-h-12 justify-center rounded-2xl px-4 py-3 ' +
+        (secondary ? 'border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900' : 'bg-indigo-700') +
         (disabled ? ' opacity-50' : '')
       }
     >
@@ -43,6 +44,14 @@ export function Heading({ children }: { children: React.ReactNode }) {
   return <Text className="text-2xl font-bold text-slate-900 dark:text-white">{children}</Text>
 }
 
+export function Panel({ children }: { children: React.ReactNode }) {
+  return (
+    <View className="gap-2 rounded-3xl border border-indigo-100 bg-indigo-50 p-4 dark:border-slate-700 dark:bg-slate-900">
+      {children}
+    </View>
+  )
+}
+
 export function Field({ className, ...props }: TextInputProps) {
   return (
     <TextInput
@@ -57,7 +66,10 @@ export function Field({ className, ...props }: TextInputProps) {
 
 export function ErrorText({ message }: { message?: string }) {
   return message ? (
-    <Text accessibilityRole="alert" className="text-base text-red-700 dark:text-red-300">
+    <Text
+      accessibilityRole="alert"
+      className="rounded-xl bg-red-50 px-3 py-2 text-base text-red-800 dark:bg-red-950 dark:text-red-200"
+    >
       {message}
     </Text>
   ) : null
@@ -135,6 +147,6 @@ export function CurrencyPicker({
   )
 }
 
-export function message(error: unknown) {
-  return error instanceof Error ? error.message : 'Something went wrong. Try again.'
+export function message(error: unknown, fallback?: string) {
+  return formatError(error, fallback)
 }

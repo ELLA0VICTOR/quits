@@ -7,10 +7,10 @@ import { Linking, Modal, View } from 'react-native'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { type Bill, decodeBill, explorer, money, sol } from '@/features/bills/bill'
 import { localCurrency, type Quote, quote, useCurrencies, useRates, useSkrMint } from '@/features/bills/market'
-import { confirmPayment, prepareBillPayment } from '@/features/bills/payments'
+import { confirmPayment, paidShares, prepareBillPayment, useBillPayments } from '@/features/bills/payments'
 import { prepareMainnetPayment } from '@/features/bills/mainnet-payment'
 import { type RankedToken, usdcMint, useRanking } from '@/features/bills/ranking'
-import { Action, Attribution, Body, CurrencyPicker, ErrorText, Heading, message } from '@/features/bills/ui'
+import { Action, Attribution, Body, CurrencyPicker, ErrorText, Heading, message, Panel } from '@/features/bills/ui'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
@@ -20,7 +20,7 @@ type Amounts = {
   receives: string
   payerAmount: number
   maxPay?: string
-  setupRent?: bigint
+  deposits?: { label: string; amount: bigint }[]
   priceFetchedAt?: string
 }
 type Prepared = Awaited<ReturnType<typeof prepareBillPayment>> &
@@ -73,6 +73,13 @@ export default function PayBill() {
   const mint = bill?.settle === 'USDC' ? usdcMint : skr.data
   const rightNetwork = !!bill && cluster.id === 'solana:' + bill.net
   const networkName = bill?.net === 'mainnet' ? 'Mainnet' : 'Devnet'
+  const tracking = useBillPayments(
+    client,
+    bill && account && rightNetwork && !payment ? { bill, createdAt: bill.issuedAt ?? 0 } : undefined,
+    bill?.net === 'mainnet' ? mint : undefined,
+  )
+  const fullyPaid = !!bill && !!tracking.data && paidShares(bill, tracking.data) === bill.n
+  const canReview = tracking.isSuccess && !tracking.isError && !fullyPaid && receipt.isSuccess
   const confirmation = useQuery({
     queryKey: ['payment-confirmation', bill?.net, payment?.signature],
     enabled: !!payment && rightNetwork,
@@ -97,7 +104,7 @@ export default function PayBill() {
   const ranking = useRanking(client, eligibleOwner, mint, preview?.usd)
 
   function review(token?: RankedToken) {
-    if (!bill || !preview || !account || !rightNetwork || operation.current) return
+    if (!bill || !preview || !account || !rightNetwork || !canReview || operation.current) return
     operation.current = true
     setError('')
     setBusy(true)
@@ -115,7 +122,7 @@ export default function PayBill() {
           : Promise.reject(new Error('Choose a payment token.'))
     void tx
       .then((value) => setPrepared({ ...value, quote: preview, currency: cur, payer: account.address }))
-      .catch((error) => setError(message(error)))
+      .catch((error) => setError(message(error, 'The network could not prepare this payment. Try again.')))
       .finally(() => {
         operation.current = false
         setBusy(false)
@@ -133,17 +140,20 @@ export default function PayBill() {
   if (payment)
     return (
       <ShellUiPage>
-        <Heading>{confirmation.data ? 'Payment confirmed' : 'Payment submitted'}</Heading>
-        <Body>
-          {payment.pay ?? sol(BigInt(payment.lamports ?? '0'))} · {money(payment.payerAmount, payment.currency)}
-        </Body>
-        {payment.receives && <Body>Organizer receives {payment.receives}</Body>}
+        <Panel>
+          <Heading>{confirmation.data ? 'Payment confirmed' : 'Payment submitted'}</Heading>
+          <Body>
+            {payment.pay ?? sol(BigInt(payment.lamports ?? '0'))} · {money(payment.payerAmount, payment.currency)}
+          </Body>
+          {payment.receives && <Body>Organizer receives {payment.receives}</Body>}
+        </Panel>
         {payment.priceFetchedAt && <Body>Price fetched {new Date(payment.priceFetchedAt).toLocaleString()}</Body>}
         <Body>{payment.signature}</Body>
         <ErrorText
           message={
             error ||
-            confirmation.error?.message ||
+            (confirmation.error &&
+              message(confirmation.error, 'Could not check confirmation. Try the lookup again.')) ||
             (!rightNetwork ? 'Switch to ' + networkName + ' to check confirmation.' : undefined)
           }
         />
@@ -178,7 +188,7 @@ export default function PayBill() {
       <Body>Original share {money(Number(bill.total) / bill.n, bill.cur)}</Body>
       <CurrencyPicker value={cur} currencies={currencies.data} onSelect={selectCurrency} />
       {preview && (
-        <View className="gap-2 rounded-2xl border border-slate-400 p-4">
+        <Panel>
           <Heading>{money(preview.payerAmount, cur)}</Heading>
           {bill.net === 'devnet' ? (
             <>
@@ -190,7 +200,7 @@ export default function PayBill() {
               Organizer receives {preview.settlement.toFixed(6)} {bill.settle} per share
             </Body>
           )}
-        </View>
+        </Panel>
       )}
       {rates.isPending && <Body>Fetching market rates…</Body>}
       <ErrorText
@@ -202,32 +212,39 @@ export default function PayBill() {
               ? 'Connect a different wallet to pay this bill.'
               : '') ||
           (receipt.error && 'Could not read prior payment status.') ||
-          currencies.error?.message ||
-          rates.error?.message ||
-          skr.error?.message ||
-          ranking.error?.message ||
+          (tracking.error && 'Could not check this bill on Solana. Try again before paying.') ||
+          (currencies.error && message(currencies.error, 'Could not load the currency list.')) ||
+          (rates.error && message(rates.error, 'Could not load the exchange rate.')) ||
+          (skr.error && message(skr.error, 'Could not load the SKR settlement mint.')) ||
+          (ranking.error && message(ranking.error, 'Could not load your wallet balances or market data.')) ||
           quoteError
         }
       />
-      {(rates.error || currencies.error || skr.error || ranking.error) && (
+      {(rates.error || currencies.error || skr.error || ranking.error || tracking.error) && (
         <Action
-          title="Retry market data"
+          title="Try again"
           secondary
           onPress={() => {
             void rates.refetch()
             void currencies.refetch()
             if (bill.settle === 'SKR') void skr.refetch()
             if (ranking.error) void ranking.refetch()
+            if (tracking.error) void tracking.refetch()
           }}
         />
       )}
       <Attribution updatedAt={preview?.updatedAt} />
-      {!account ? (
+      {fullyPaid ? (
+        <Panel>
+          <Heading>Bill fully paid</Heading>
+          <Body>All {bill.n} shares are accounted for.</Body>
+        </Panel>
+      ) : !account ? (
         <WalletUiConnectButton connect={wallet.connect} />
       ) : bill.net === 'devnet' ? (
         <Action
           title={busy ? 'Preparing payment…' : 'Review payment'}
-          disabled={!rightNetwork || !preview || !receipt.isSuccess || account.address === bill.to || busy}
+          disabled={!rightNetwork || !preview || !canReview || account.address === bill.to || busy}
           onPress={() => review()}
         />
       ) : (
@@ -250,11 +267,15 @@ export default function PayBill() {
                   </Body>
                 )}
                 <Body>{token.reason}</Body>
-                {token.fetchedAt && <Body>Price fetched {new Date(token.fetchedAt).toLocaleString()}</Body>}
+                <Body>
+                  {token.fetchedAt
+                    ? 'Price fetched ' + new Date(token.fetchedAt).toLocaleString()
+                    : 'Price fetch time unavailable'}
+                </Body>
                 {token.eligible && (
                   <Action
                     title={busy ? 'Preparing payment…' : 'Review ' + token.label + ' payment'}
-                    disabled={busy || !receipt.isSuccess || !preview}
+                    disabled={busy || !canReview || !preview}
                     onPress={() => review(token)}
                   />
                 )}
@@ -281,7 +302,11 @@ export default function PayBill() {
               {prepared.maxPay && <Body>Maximum swap input {prepared.maxPay}.</Body>}
               <Body>Organizer receives {prepared.receives}.</Body>
               <Body>Estimated network fee {sol(prepared.fee)}.</Body>
-              {prepared.setupRent ? <Body>Token account creation {sol(prepared.setupRent)}.</Body> : null}
+              {prepared.deposits?.map(({ label, amount }) => (
+                <Body key={label}>
+                  {label} {sol(amount)}.
+                </Body>
+              ))}
               {prepared.priceFetchedAt && (
                 <Body>Price fetched {new Date(prepared.priceFetchedAt).toLocaleString()}</Body>
               )}
@@ -291,6 +316,11 @@ export default function PayBill() {
                 disabled={busy}
                 onPress={() => {
                   if (!receiptKey || operation.current) return
+                  if (!canReview) {
+                    setPrepared(undefined)
+                    setError(fullyPaid ? 'This bill is already fully paid.' : 'Could not verify the bill. Try again.')
+                    return
+                  }
                   if (
                     !rightNetwork ||
                     account?.address !== prepared.payer ||
@@ -318,7 +348,12 @@ export default function PayBill() {
                       setSubmitted({ key: receiptKey, payment: sent })
                       await AsyncStorage.setItem(receiptKey, JSON.stringify(sent))
                     } catch (error) {
-                      setError(message(error))
+                      setError(
+                        message(
+                          error,
+                          'The wallet or network could not submit the payment. Check your wallet activity before trying again.',
+                        ),
+                      )
                     } finally {
                       setPrepared(undefined)
                       setBusy(false)

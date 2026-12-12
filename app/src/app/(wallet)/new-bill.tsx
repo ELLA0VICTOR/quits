@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { makeBill, money, saveBill } from '@/features/bills/bill'
 import { localCurrency, quote, useCurrencies, useRates, useSkrMint } from '@/features/bills/market'
-import { Action, Attribution, Body, CurrencyPicker, ErrorText, Field, message } from '@/features/bills/ui'
+import { Action, Attribution, Body, CurrencyPicker, ErrorText, Field, message, Panel } from '@/features/bills/ui'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
 export default function NewBill() {
@@ -77,19 +77,21 @@ export default function NewBill() {
         onChangeText={setNote}
       />
       {preview && (
-        <Body>
-          Each person pays {money(preview.share, cur)} (≈{' '}
-          {settle === 'SOL' ? preview.usdc.toFixed(2) + ' USDC' : preview.settlement.toFixed(6) + ' ' + settle})
-        </Body>
+        <Panel>
+          <Body>
+            Each person pays {money(preview.share, cur)} (≈{' '}
+            {settle === 'SOL' ? preview.usdc.toFixed(2) + ' USDC' : preview.settlement.toFixed(6) + ' ' + settle})
+          </Body>
+        </Panel>
       )}
       {ready && rates.isFetching && !preview && <Body>Fetching market rates…</Body>}
       <ErrorText
         message={
           error ||
           (!account ? 'Connect a wallet first.' : !net ? 'Switch to Devnet or Mainnet to create a bill.' : '') ||
-          currencies.error?.message ||
-          rates.error?.message ||
-          (settle === 'SKR' && skr.error?.message) ||
+          (currencies.error && message(currencies.error, 'Could not load the currency list.')) ||
+          (rates.error && message(rates.error, 'Could not load the exchange rate.')) ||
+          (settle === 'SKR' && skr.error && message(skr.error, 'Could not load the SKR settlement mint.')) ||
           quoteError
         }
       />

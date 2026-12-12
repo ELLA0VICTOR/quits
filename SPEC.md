@@ -79,7 +79,7 @@ A toggle on the connect screen, **devnet by default**, persisted locally.
 |---|---|---|
 | Who uses it | Judges with Fake Wallet on an emulator | Kole recording the video with real small amounts |
 | Payment | Direct SOL transfer, no swap | Jupiter swap from any token, recipient gets exact USDC (or SKR) |
-| Funds | App offers a devnet airdrop button (`requestAirdrop`, 1 SOL). If rate-limited, show the error and link to `https://faucet.solana.com` | Payer's own funds (tests use $1 to $3 shares) |
+| Funds | App offers a devnet airdrop button (`requestAirdrop`, 1 SOL). If the RPC declines the request, use the app's link to `https://faucet.solana.com`. Solana's public RPC has retired this method. | Payer's own funds (tests use $1 to $3 shares) |
 | Prices | CoinGecko **mainnet market data**, labelled "Reference rate: mainnet market data" | CoinGecko mainnet data |
 | Token ranking | Shown, labelled as using the payer's **mainnet** holdings if they choose to enter a mainnet address to preview, otherwise ranks SOL only with the reason "devnet: SOL only" | Full ranking of the payer's holdings |
 | Seeker Genesis Token badge | Read-only check on mainnet for the connected address | Same |
@@ -107,6 +107,7 @@ A Solana Pay–style or custom URI, e.g. `quits://bill?d=<base64url(JSON)>`:
 ```
 - Equal shares only in v1: `share = total / n` in the organizer's currency.
 - Sign nothing to create a bill. Creating a bill is local.
+- New links include the bill's `issuedAt` time in Unix milliseconds to bound payment history lookups. Earlier links still work.
 
 ### Payment tagging
 Every payment transaction includes a **Memo program instruction**: `quits:<id>`. That is how the organizer's phone knows which payments belong to the bill.
@@ -143,7 +144,7 @@ A tiny server we control, holding the key as a secret.
 | `GET /skr-mint` | `/coins/seeker` → `platforms.solana` | Get SKR's mint address from CoinGecko instead of hardcoding it (VERIFY ID) |
 | `GET /rank?owner=...&shareUsdc=...` | Combines the above server-side | Returns the ranked token list with reasons (section 7) |
 
-Conversion rule: **USDC is the bridge.** `shareUsdc = shareInOrganizerCurrency / price(usd-coin in organizer currency)`. The payer's display amount = `shareUsdc * price(usd-coin in payer currency)`. The devnet SOL amount = `shareUsdc / price(solana in usd)`. Show the rate and its timestamp under the amount.
+Conversion rule: **USDC is the bridge.** `shareUsdc = shareInOrganizerCurrency / price(usd-coin in organizer currency)`. A USD bill settled in USDC uses the nominal share directly, so a $1.00 share credits exactly 1.000000 USDC. For display in a different currency, use `shareUsdc * price(usd-coin in payer currency)`. The devnet SOL amount = `shareUsdc / price(solana in usd)`. Show the rate and its timestamp under the amount.
 
 Wallet holdings (mainnet) come from RPC `getParsedTokenAccountsByOwner` (SPL Token and Token-2022) plus native SOL balance, through the proxy if a keyed RPC is used.
 

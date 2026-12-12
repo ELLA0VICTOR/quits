@@ -1,6 +1,12 @@
+import { UserFacingError } from '@/features/wallet/util/format-error'
 import { fetchAddressLookupTable } from '@solana-program/address-lookup-table'
 import { getAddMemoInstruction } from '@solana-program/memo'
-import { getCreateAssociatedTokenIdempotentInstruction, getTransferCheckedInstruction } from '@solana-program/token'
+import {
+  ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
+  getCloseAccountInstruction,
+  getCreateAssociatedTokenIdempotentInstruction,
+  getTransferCheckedInstruction,
+} from '@solana-program/token'
 import { AccountRole, address, type Address, getBase64Encoder, type Instruction, lamports } from '@solana/kit'
 import { prepareWalletTransaction } from '@/features/wallet/util/execute-wallet-sign-and-send-transaction'
 import { type Bill, toAtomic, units } from './bill'
@@ -67,7 +73,7 @@ async function getQuote(input: Address, output: Address, amount: bigint, mode: J
     (json.errorCode === 'COULD_NOT_FIND_ANY_ROUTE' || json.errorCode === 'NO_ROUTES_FOUND')
   )
     return null
-  if (!response.ok) throw new Error('Jupiter could not quote this payment. Try again.')
+  if (!response.ok) throw new UserFacingError('Jupiter could not quote this payment. Try again.')
   const quote = json as JupiterQuote
   if (!quote.routePlan?.length) return null
   if (
@@ -76,11 +82,11 @@ async function getQuote(input: Address, output: Address, amount: bigint, mode: J
     quote.swapMode !== mode ||
     BigInt(mode === 'ExactOut' ? quote.outAmount : quote.inAmount) !== amount
   ) {
-    throw new Error('Jupiter returned a quote for a different payment.')
+    throw new UserFacingError('Jupiter returned a quote for a different payment.')
   }
   const impact = Number(quote.priceImpactPct)
   if (!Number.isFinite(impact) || Math.abs(impact) > 0.01)
-    throw new Error('Jupiter price impact is above 1% for this token.')
+    throw new UserFacingError('Jupiter price impact is above 1% for this token.')
   return quote
 }
 
@@ -88,7 +94,7 @@ function decodeInstruction(item: JupiterInstruction, payer: Address): Instructio
   return {
     programAddress: address(item.programId),
     accounts: item.accounts.map(({ pubkey, isSigner, isWritable }) => {
-      if (isSigner && pubkey !== payer) throw new Error('Jupiter returned an unexpected signer.')
+      if (isSigner && pubkey !== payer) throw new UserFacingError('Jupiter returned an unexpected signer.')
       const role = isSigner
         ? isWritable
           ? AccountRole.WRITABLE_SIGNER
@@ -111,11 +117,20 @@ export async function prepareMainnetPayment(
 ) {
   const { payer, client } = options
   if (payer === bill.to || !token.eligible || !token.price)
-    throw new Error('Select an eligible token from a different wallet.')
+    throw new UserFacingError('Select an eligible token from a different wallet.')
   const amount = toAtomic(preview.settlement, 6)
-  const [destination, source] = await Promise.all([tokenAccount(bill.to, settleMint), tokenAccount(payer, settleMint)])
+  const [destination, source, wrappedSol] = await Promise.all([
+    tokenAccount(bill.to, settleMint),
+    tokenAccount(payer, settleMint),
+    token.native ? tokenAccount(payer, token.mint) : undefined,
+  ])
   const [accounts, rent] = await Promise.all([
-    client.rpc.getMultipleAccounts([destination, source], { encoding: 'base64', commitment: 'confirmed' }).send(),
+    client.rpc
+      .getMultipleAccounts([destination, source, ...(wrappedSol ? [wrappedSol] : [])], {
+        encoding: 'base64',
+        commitment: 'confirmed',
+      })
+      .send(),
     client.rpc.getMinimumBalanceForRentExemption(165n).send(),
   ])
 
@@ -126,9 +141,9 @@ export async function prepareMainnetPayment(
     if (!route) {
       let input = toAtomic(preview.usd / token.price, token.decimals)
       const estimate = await getQuote(token.mint, settleMint, input, 'ExactIn')
-      if (!estimate) throw new Error('Jupiter has no route for this token.')
+      if (!estimate) throw new UserFacingError('Jupiter has no route for this token.')
       const output = BigInt(estimate.outAmount)
-      if (output <= 0n) throw new Error('Jupiter returned no settlement amount.')
+      if (output <= 0n) throw new UserFacingError('Jupiter returned no settlement amount.')
       const minimum = output * BigInt(10_000 - slippageBps)
       input = (input * amount * 10_000n + minimum - 1n) / minimum
       for (let attempt = 0; attempt < 3 && input <= token.amount; attempt++) {
@@ -143,17 +158,18 @@ export async function prepareMainnetPayment(
         const denominator = threshold * 10_000n
         input = (input * amount * 10_001n + denominator - 1n) / denominator
       }
-      if (!route) throw new Error('The swap minimum is below the bill amount. Review again.')
+      if (!route) throw new UserFacingError('The swap minimum is below the bill amount. Review again.')
     }
   }
 
   const exactIn = route?.swapMode === 'ExactIn'
   const spent = route ? BigInt(route.inAmount) : amount
   const maxSpent = route?.swapMode === 'ExactOut' ? BigInt(route.otherAmountThreshold) : spent
-  if (maxSpent > token.amount) throw new Error('The quoted payment exceeds your token balance.')
+  if (maxSpent > token.amount) throw new UserFacingError('The quoted payment exceeds your token balance.')
   let swaps: Instruction[] = []
   let compute: Instruction[] = []
   let lookups = {}
+  let refundPayerDeposit = false
   if (route) {
     const { response, json } = await request('/swap-instructions', {
       method: 'POST',
@@ -166,15 +182,36 @@ export async function prepareMainnetPayment(
         dynamicComputeUnitLimit: false,
       }),
     })
-    if (!response.ok) throw new Error('Jupiter could not build this payment. Review it again.')
+    if (!response.ok) throw new UserFacingError('Jupiter could not build this payment. Review it again.')
     const instructions = json as SwapInstructions
     compute = instructions.computeBudgetInstructions.map((item) => decodeInstruction(item, payer))
-    swaps = [
+    let routeInstructions = [
       ...instructions.setupInstructions,
       ...(instructions.otherInstructions ?? []),
       instructions.swapInstruction,
       ...(instructions.cleanupInstruction ? [instructions.cleanupInstruction] : []),
-    ].map((item) => decodeInstruction(item, payer))
+    ]
+    if (!exactIn) {
+      const createsPayerOutput = (item: JupiterInstruction) =>
+        item.programId === ASSOCIATED_TOKEN_PROGRAM_ADDRESS &&
+        item.accounts[1]?.pubkey === source &&
+        item.accounts[2]?.pubkey === payer &&
+        item.accounts[3]?.pubkey === settleMint
+      const usesPayerOutput = routeInstructions.some(
+        (item) => !createsPayerOutput(item) && item.accounts.some((account) => account.pubkey === source),
+      )
+      if (usesPayerOutput) {
+        refundPayerDeposit = !accounts.value[1] && routeInstructions.some(createsPayerOutput)
+      } else {
+        routeInstructions = routeInstructions.filter((item) => !createsPayerOutput(item))
+      }
+      if (
+        !instructions.swapInstruction.accounts.some((account) => account.pubkey === destination && account.isWritable)
+      ) {
+        throw new UserFacingError('Jupiter could not direct this payment to the organizer.')
+      }
+    }
+    swaps = routeInstructions.map((item) => decodeInstruction(item, payer))
     const tables = await Promise.all(
       instructions.addressLookupTableAddresses.map((key) => fetchAddressLookupTable(client.rpc, address(key))),
     )
@@ -182,11 +219,20 @@ export async function prepareMainnetPayment(
   }
 
   // ExactIn settles into the payer ATA so any excess stays with the payer.
-  const setupRent = (accounts.value[0] ? 0n : rent) + (exactIn && !accounts.value[1] ? rent : 0n)
-  const wrappedSolRent = token.native ? rent : 0n
+  const deposits = [
+    ...(!accounts.value[0] ? [{ label: `Organizer ${bill.settle} account deposit`, amount: rent }] : []),
+    ...(exactIn && !accounts.value[1] ? [{ label: `Payer ${bill.settle} account deposit`, amount: rent }] : []),
+    ...(refundPayerDeposit
+      ? [{ label: `Payer ${bill.settle} account deposit (refunded in this payment)`, amount: rent }]
+      : []),
+    ...(wrappedSol && !accounts.value[2]
+      ? [{ label: 'Wrapped SOL deposit (refunded in this payment)', amount: rent }]
+      : []),
+  ]
+  const setupRent = deposits.reduce((total, deposit) => total + deposit.amount, 0n)
   const payment = await prepareWalletTransaction({
     ...options,
-    amount: lamports(setupRent + wrappedSolRent + (token.native ? maxSpent : 0n)),
+    amount: lamports(setupRent + (token.native ? maxSpent : 0n)),
     lookupTables: lookups,
     instructions: (signer) => [
       ...compute,
@@ -207,6 +253,9 @@ export async function prepareMainnetPayment(
           ]
         : []),
       ...swaps,
+      ...(refundPayerDeposit
+        ? [getCloseAccountInstruction({ account: source, destination: payer, owner: signer })]
+        : []),
       ...(direct || exactIn
         ? [
             getTransferCheckedInstruction({
@@ -228,7 +277,7 @@ export async function prepareMainnetPayment(
     maxPay: maxSpent > spent ? units(maxSpent, token.decimals) + ' ' + token.label : undefined,
     receives: units(amount, 6) + ' ' + bill.settle,
     payerAmount: (Number(spent) / 10 ** token.decimals) * token.price * (preview.payerAmount / preview.usd),
-    setupRent,
+    deposits,
     priceFetchedAt: token.fetchedAt,
   }
 }

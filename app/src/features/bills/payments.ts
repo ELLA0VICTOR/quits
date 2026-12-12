@@ -1,3 +1,4 @@
+import { UserFacingError } from '@/features/wallet/util/format-error'
 import { getAddMemoInstruction } from '@solana-program/memo'
 import { getTransferSolInstruction, SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system'
 import { type Address, type Lamports, signature } from '@solana/kit'
@@ -18,7 +19,7 @@ export function prepareBillPayment(
   amount: Lamports,
   options: Pick<Parameters<typeof prepareWalletTransaction>[0], 'payer' | 'client' | 'getTransactionSigner'>,
 ) {
-  if (options.payer === bill.to) throw new Error('Use a different wallet to pay this bill.')
+  if (options.payer === bill.to) throw new UserFacingError('Use a different wallet to pay this bill.')
   return prepareWalletTransaction({
     ...options,
     amount,
@@ -43,16 +44,20 @@ export async function confirmPayment(client: SolanaClient, transaction: string) 
       .finally(() => clearTimeout(timeout))
     const status = result?.value[0]
     if (status?.err && status.confirmationStatus !== 'processed') {
-      throw new Error('The network rejected the transaction.')
+      throw new UserFacingError('The network rejected the transaction.')
     }
     if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') return
     await new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, Math.min(delay, deadline - Date.now()))))
     delay = Math.min(delay * 2, 4000)
   }
-  throw new Error('Confirmation is still pending. Use Check confirmation to look up this payment again.')
+  throw new UserFacingError('Confirmation is still pending. Use Check confirmation to look up this payment again.')
 }
 
-type Payment = { signature: string; payer: Address; amount: bigint; time: number | null; matched: Address }
+export type Payment = { signature: string; payer: Address; amount: bigint; time: number | null; matched: Address }
+
+export function paidShares(bill: Bill, payments?: Payment[]) {
+  return Math.min(bill.n, 1 + new Set(payments?.map((payment) => payment.payer)).size)
+}
 
 async function readPayment(
   client: SolanaClient,
@@ -117,24 +122,32 @@ async function readPayment(
   return null
 }
 
-export function useBillPayments(client: SolanaClient, record?: SavedBill, mint?: Address) {
+export function useBillPayments(client: SolanaClient, record?: SavedBill, mint?: Address, organizer = false) {
   const queries = useQueryClient()
   const [poll, setPoll] = useState(false)
   useFocusEffect(
     useCallback(() => {
       setPoll(AppState.currentState !== 'background')
-      const subscription = AppState.addEventListener('change', (state) => setPoll(state === 'active'))
+      let grace: ReturnType<typeof setTimeout> | undefined
+      const subscription = AppState.addEventListener('change', (state) => {
+        clearTimeout(grace)
+        if (state === 'active') setPoll(true)
+        else if (organizer) grace = setTimeout(() => setPoll(false), 15_000)
+        else setPoll(false)
+      })
       return () => {
+        clearTimeout(grace)
         subscription.remove()
         setPoll(false)
       }
-    }, []),
+    }, [organizer]),
   )
 
   return useQuery({
     queryKey: ['bill-payments', record?.bill.net, record?.bill.id, record?.bill.to, mint],
     enabled: poll && !!record && (record.bill.net === 'devnet' || !!mint),
     refetchInterval: 5000,
+    refetchIntervalInBackground: organizer,
     staleTime: 0,
     retry: false,
     queryFn: async ({ signal }) => {
@@ -144,7 +157,7 @@ export function useBillPayments(client: SolanaClient, record?: SavedBill, mint?:
       async function list(address: Address) {
         const matches: string[] = []
         let before: ReturnType<typeof signature> | undefined
-        for (;;) {
+        for (let page = 0; ; page++) {
           const rows = await client.rpc
             .getSignaturesForAddress(address, { commitment: 'confirmed', limit: 50, ...(before && { before }) })
             .send({ abortSignal: signal })
@@ -154,7 +167,7 @@ export function useBillPayments(client: SolanaClient, record?: SavedBill, mint?:
           matches.push(
             ...recent.filter((row) => row.err === null && row.memo?.includes(memo(bill))).map((row) => row.signature),
           )
-          if (rows.length < 50 || recent.length < rows.length) return matches
+          if (rows.length < 50 || recent.length < rows.length || (!createdAt && page >= 4)) return matches
           before = rows[rows.length - 1].signature
         }
       }

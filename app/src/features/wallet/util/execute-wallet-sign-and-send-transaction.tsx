@@ -1,3 +1,4 @@
+import { UserFacingError } from '@/features/wallet/util/format-error'
 import { Account } from '@wallet-ui/react-native-kit'
 import type { SolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import {
@@ -89,7 +90,7 @@ export async function prepareWalletTransaction({
   assertCanPayTransactionFee({ balance, fee })
 
   if (fee === null || balance < fee + amount) {
-    throw new Error('Not enough SOL to cover the payment and network fee.')
+    throw new UserFacingError('Not enough SOL to cover the payment and network fee.')
   }
 
   return {
@@ -97,10 +98,11 @@ export async function prepareWalletTransaction({
     async send() {
       const height = await client.rpc.getBlockHeight({ commitment: 'confirmed' }).send()
       if (height + 12n >= latestBlockhash.lastValidBlockHeight)
-        throw new Error('The payment review expired. Review the payment again.')
+        throw new UserFacingError('The payment review expired. Review the payment again.')
       const signatureBytes = await signAndSendTransactionMessageWithSigners(message)
       const signature = getBase58Decoder().decode(signatureBytes)
-      if (!signature) throw new Error('Transaction submitted but no signature was returned by the wallet adapter.')
+      if (!signature)
+        throw new UserFacingError('Transaction submitted but no signature was returned by the wallet adapter.')
       return signature
     },
   }

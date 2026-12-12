@@ -1,3 +1,4 @@
+import { UserFacingError } from '@/features/wallet/util/format-error'
 import { useQuery } from '@tanstack/react-query'
 import { getLocales } from 'expo-localization'
 import { address } from '@solana/kit'
@@ -9,9 +10,13 @@ type Coin = Record<string, number | undefined>
 type Rates = { 'usd-coin'?: Coin; solana?: Coin; seeker?: Coin }
 
 export async function marketResponse<T>(path: string, signal?: AbortSignal) {
-  const response = await fetch(proxy + path, { signal })
-  if (!response.ok) throw new Error('CoinGecko market data is unavailable. Try again.')
-  return (await response.json()) as { data: T; upstreamFetchedAt?: string }
+  try {
+    const response = await fetch(proxy + path, { signal })
+    if (!response.ok) throw new Error('Market data unavailable')
+    return (await response.json()) as { data: T; upstreamFetchedAt?: string }
+  } catch {
+    throw new UserFacingError('CoinGecko market data is unavailable. Try again shortly.')
+  }
 }
 
 async function market<T>(path: string, signal?: AbortSignal) {
@@ -34,7 +39,7 @@ export function useCurrencies() {
     queryFn: async ({ signal }) => {
       const data = await market<string[]>('/currencies', signal)
       if (!Array.isArray(data) || !data.every((item) => typeof item === 'string')) {
-        throw new Error('CoinGecko did not return a currency list.')
+        throw new UserFacingError('CoinGecko did not return a currency list.')
       }
       return data
     },
@@ -79,19 +84,20 @@ export function quote(
   const required = [from, to, solUsd, usdcAt, solAt, usdcUsd]
   if (bill.settle === 'SKR') required.push(skrUsd, skrAt)
   if (required.some((value) => typeof value !== 'number' || !Number.isFinite(value) || value <= 0)) {
-    throw new Error('CoinGecko did not return every rate this bill needs.')
+    throw new UserFacingError('CoinGecko did not return every rate this bill needs.')
   }
   const updatedAt = Math.min(usdcAt!, solAt!, ...(bill.settle === 'SKR' ? [skrAt!] : [])) * 1000
   if (Date.now() - updatedAt > 600_000)
-    throw new Error('CoinGecko rates are stale. Last updated ' + new Date(updatedAt).toLocaleString())
+    throw new UserFacingError('CoinGecko rates are stale. Last updated ' + new Date(updatedAt).toLocaleString())
   const share = Number(bill.total) / bill.n
-  const usdc = share / from!
+  const usdBillSettledInUsdc = bill.cur === 'usd' && bill.settle === 'USDC'
+  const usdc = usdBillSettledInUsdc ? share : share / from!
   return {
     share,
     usdc,
     usd: usdc * usdcUsd!,
     settlement: bill.settle === 'SKR' ? (usdc * usdcUsd!) / skrUsd! : usdc,
-    payerAmount: usdc * to!,
+    payerAmount: payer === bill.cur ? share : usdc * to!,
     lamports: toLamports(usdc / solUsd!),
     solUsd: solUsd!,
     updatedAt,
