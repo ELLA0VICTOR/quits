@@ -2,7 +2,7 @@
 
 Quits is a native Android app for splitting a bill. The organizer makes a QR code for equal shares. Friends scan it, see the amount in their own currency, and pay through their Solana wallet. The organizer sees each confirmed payment on the bill.
 
-[Download the signed Android APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.3.0/quits-v0.3.0.apk) · [Release notes](https://github.com/ELLA0VICTOR/quits/releases/tag/v0.3.0)
+[Landing site](https://ella0victor.github.io/quits/) · [Download the signed Android APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.3.0/quits-v0.3.0.apk) · [Release notes](https://github.com/ELLA0VICTOR/quits/releases/tag/v0.3.0)
 
 ## Judge path
 

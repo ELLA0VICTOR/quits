@@ -279,6 +279,8 @@ The signed `v0.3.0` APK contains `arm64-v8a` and `x86_64`. Android build tools v
 
 The case-insensitive literal `CG-` scan of extracted APK strings was nonempty. Every match was a `tcg-*` object identifier in the template's QuickCrypto library and matched OpenSSL's published registry. A scan for a standalone CoinGecko credential prefix returned zero. [OpenSSL object identifiers](https://raw.githubusercontent.com/openssl/openssl/openssl-3.6.2/crypto/objects/objects.txt)
 
+Phase 4 uses the credential-shaped pattern `(^|[^A-Za-z0-9_])CG-[A-Za-z0-9_-]{20,}` for the clean-room APK, tracked tree, and Git history checks. The plain case-insensitive `CG-` scan also finds OpenSSL's `tcg-*` identifiers, as shown below.
+
 ```text
 lib/arm64-v8a/libQuickCrypto.so  129 literal matches, 129 OpenSSL identifiers
 lib/x86_64/libQuickCrypto.so   129 literal matches, 129 OpenSSL identifiers

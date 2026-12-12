@@ -238,7 +238,7 @@ Gate: the clean-room test below passes.
 3. Install our APK from the GitHub release link in the README (not from a local build).
 4. Open Quits → devnet → connect → airdrop → open the demo bill link from the README → pay → see the receipt.
 5. On a second device, the bill screen shows the payment.
-6. Grep the APK for the key: `unzip -p app-release.apk | strings | grep -i "CG-"` must return nothing. Also grep the repo and its git history.
+6. Scan the APK for a credential-shaped CoinGecko key. `unzip -p app-release.apk | strings | grep -E '(^|[^A-Za-z0-9_])CG-[A-Za-z0-9_-]{20,}'` must return nothing. Use the same pattern for the tracked repository and Git history. Report only counts or redacted matches.
 
 ---
 
@@ -247,6 +247,7 @@ Gate: the clean-room test below passes.
 ```
 /app          Expo app (from the official template)
 /proxy        Cloudflare Worker (CoinGecko + optional RPC proxy)
+/web          Vite and React landing site
 /docs         api-notes.md (real response shapes), screenshots/
 README.md
 .env.example  placeholders only
