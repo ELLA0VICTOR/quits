@@ -44,7 +44,7 @@ The signed Android release supports `arm64-v8a` and `x86_64`. The judge flow use
 **Devnet demo bill**
 
 ```text
-quits://bill?d=eyJ2IjoxLCJpZCI6Ii1oRFNfemRfIiwidG8iOiJ4N1UxQThtNXBUMWJVRzNTelVxNVJ1N0VldXo4clFDejhHOWFKTXlXY3ZGIiwibmV0IjoiZGV2bmV0IiwidG90YWwiOiIyIiwiY3VyIjoidXNkIiwibiI6MjAsInNldHRsZSI6IlNPTCJ9
+quits://bill?d=eyJ2IjoxLCJpZCI6Iko1eVF6RkhDIiwidG8iOiIyWnVOZFBlbTNVeGZqOVpNRXZ4NXJQQmI1d01aM3VvbjVXVXZENmJNcDhRNiIsIm5ldCI6ImRldm5ldCIsInRvdGFsIjoiMC40MCIsImN1ciI6InVzZCIsIm4iOjQsInNldHRsZSI6IlNPTCIsIm5vdGUiOiJEaW5uZXIsIHRhYmxlIDYiLCJpc3N1ZWRBdCI6MTc5NzA5MTQ4MjcxOX0
 ```
 
 To watch payment tracking on two devices, create a Devnet bill on the organizer device and scan its QR or paste its link on the payer device. Keep the organizer's bill open and enable payment alerts to see the update and local notification.
