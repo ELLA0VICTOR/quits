@@ -2,9 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useQuery } from '@tanstack/react-query'
 import { isAddress, type Address } from '@solana/kit'
 import { createSolanaMainnet, useMobileWallet } from '@wallet-ui/react-native-kit'
+import * as Clipboard from 'expo-clipboard'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import Animated, { FadeInUp, ReduceMotion, SlideInDown, ZoomIn } from 'react-native-reanimated'
+import Svg, { Path } from 'react-native-svg'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { createSolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { type Bill, decodeBill, explorer, money, sol } from '@/features/bills/bill'
@@ -15,16 +18,17 @@ import { type RankedToken, usdcMint, useRanking } from '@/features/bills/ranking
 import {
   Action,
   Attribution,
-  Body,
+  Avatar,
   Chip,
   Copy,
   CurrencyPicker,
+  EmptyState,
   ErrorText,
   Field,
-  Heading,
   message,
-  Panel,
+  Raised,
   Screen,
+  SectionTitle,
   TokenDot,
 } from '@/features/bills/ui'
 import { useReducedMotion } from '@/features/shell/data-access/use-reduced-motion'
@@ -71,6 +75,7 @@ export default function PayBill() {
   const [busy, setBusy] = useState(false)
   const [selection, selectToken] = useState<{ bill: string; key: string }>()
   const [skipped, setSkipped] = useState<Record<string, string>>({})
+  const [copied, setCopied] = useState(false)
   const reducedMotion = useReducedMotion()
   const operation = useRef(false)
   const cur = currency || localCurrency(currencies.data)
@@ -159,29 +164,109 @@ export default function PayBill() {
       })
   }
 
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'))
+
   if (!bill)
     return (
-      <Screen fullHeight>
-        <ErrorText message={invalid} />
-        <Action title="Scan a bill" onPress={() => router.replace('/scan')} />
+      <Screen onBack={goBack}>
+        <ErrorText
+          title="That's not a Quits bill"
+          message={invalid}
+          actionTitle="Scan again"
+          onAction={() => router.replace('/scan')}
+        />
       </Screen>
     )
 
-  if (payment)
+  if (payment) {
+    const confirmed = !!confirmation.data
     return (
-      <Screen fullHeight right={<Chip>{networkName}</Chip>}>
-        <Panel>
-          <Heading>{confirmation.data ? 'Payment confirmed' : 'Payment submitted'}</Heading>
-          <Copy type="share" tone={confirmation.data ? 'success' : 'ink'}>
-            {payment.pay ?? sol(BigInt(payment.lamports ?? '0'))} · {money(payment.payerAmount, payment.currency)}
+      <Screen
+        tone={confirmed ? 'success' : 'ink'}
+        right={<Chip dark={!confirmed}>{networkName}</Chip>}
+        footer={
+          <>
+            <Action
+              title="View on Explorer"
+              tone="inverse"
+              shadow={false}
+              onPress={() => {
+                void Linking.openURL(explorer(payment.signature, bill.net))
+              }}
+            />
+            {!confirmed && (
+              <Action
+                title={confirmation.isFetching ? 'Checking confirmation…' : 'Check confirmation'}
+                inverse
+                secondary
+                disabled={confirmation.isFetching || !rightNetwork}
+                onPress={() => {
+                  void confirmation.refetch()
+                }}
+              />
+            )}
+            <Action title="Done" inverse secondary onPress={() => router.dismissTo('/')} />
+            <Attribution updatedAt={payment.updatedAt} tone={confirmed ? 'successText' : 'panelMuted'} inverse />
+          </>
+        }
+      >
+        <View style={styles.receiptTop}>
+          <Animated.View entering={ZoomIn.springify().damping(12).reduceMotion(ReduceMotion.System)}>
+            <Raised shadow={color.ink} offset={5} borderRadius={44}>
+              <View style={styles.receiptMark}>
+                <Svg width={44} height={44} viewBox="0 0 24 24" fill="none">
+                  {confirmed ? (
+                    <Path
+                      d="M5 12.5l4.5 4.5L19 7.5"
+                      stroke={color.success}
+                      strokeWidth={3}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ) : (
+                    <Path d="M12 6v6l4 2" stroke={color.ink} strokeWidth={2.6} strokeLinecap="round" />
+                  )}
+                </Svg>
+              </View>
+            </Raised>
+          </Animated.View>
+          <Copy type="title" tone="paper" style={styles.center}>
+            {confirmed ? "You're quits." : 'Payment submitted'}
           </Copy>
-          {payment.receives && <Body>Organizer receives {payment.receives}</Body>}
-          {payment.currency !== bill.cur && <Body>Bill share {money(Number(bill.total) / bill.n, bill.cur)}</Body>}
-        </Panel>
-        {payment.priceFetchedAt && <Body>Price fetched {new Date(payment.priceFetchedAt).toLocaleString()}</Body>}
-        <Copy type="mono" selectable style={styles.signature}>
-          {payment.signature}
-        </Copy>
+          <Copy type="big" tone="paper" style={styles.center} adjustsFontSizeToFit numberOfLines={1}>
+            {money(payment.payerAmount, payment.currency)}
+          </Copy>
+          <Copy type="small" tone={confirmed ? 'successText' : 'panelMuted'} style={styles.center}>
+            to {bill.to.slice(0, 4)}…{bill.to.slice(-4)}
+            {bill.note ? ' for ' + bill.note : ''}
+          </Copy>
+        </View>
+        <Animated.View entering={FadeInUp.delay(120).duration(450).reduceMotion(ReduceMotion.System)}>
+          <View style={styles.stub}>
+            <StubLine label="Sent" value={payment.pay ?? sol(BigInt(payment.lamports ?? '0'))} />
+            {payment.receives && <StubLine label="Organizer got" value={payment.receives} />}
+            <StubLine label="Bill share" value={money(Number(bill.total) / bill.n, bill.cur)} />
+            {payment.priceFetchedAt && (
+              <StubLine label="Price fetched" value={new Date(payment.priceFetchedAt).toLocaleString()} />
+            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Copy transaction signature"
+              onPress={() => {
+                void Clipboard.setStringAsync(payment.signature).then(() => setCopied(true))
+              }}
+              style={styles.stubTx}
+            >
+              <Copy type="mono" tone="muted">
+                TX
+              </Copy>
+              <Copy type="monoBold">
+                {payment.signature.slice(0, 6)}…{payment.signature.slice(-6)} {copied ? '· copied' : '· copy'}
+              </Copy>
+            </Pressable>
+          </View>
+          <TornEdge />
+        </Animated.View>
         <ErrorText
           message={
             error ||
@@ -190,26 +275,9 @@ export default function PayBill() {
             (!rightNetwork ? 'Switch to ' + networkName + ' to check confirmation.' : undefined)
           }
         />
-        <Action
-          title="View payment on Explorer"
-          onPress={() => {
-            void Linking.openURL(explorer(payment.signature, bill.net))
-          }}
-        />
-        {!confirmation.data && (
-          <Action
-            title={confirmation.isFetching ? 'Checking confirmation…' : 'Check confirmation'}
-            secondary
-            disabled={confirmation.isFetching || !rightNetwork}
-            onPress={() => {
-              void confirmation.refetch()
-            }}
-          />
-        )}
-        <Attribution updatedAt={payment.updatedAt} />
-        <Action title="Done" secondary onPress={() => router.dismissTo('/')} />
       </Screen>
     )
+  }
 
   const cards = (ranking.data?.cards ?? [])
     .map((token) => {
@@ -231,7 +299,12 @@ export default function PayBill() {
           <WalletUiConnectButton connect={wallet.connect} />
         ) : tokenLabel ? (
           <Action
-            title={busy ? 'Preparing payment…' : 'Pay with ' + tokenLabel}
+            title={
+              busy
+                ? 'Preparing payment…'
+                : 'Pay ' + (preview ? money(preview.payerAmount, cur) + ' ' : '') + 'with ' + tokenLabel
+            }
+            loading={busy}
             disabled={!rightNetwork || !preview || !canReview || account.address === bill.to || busy}
             onPress={() => review(isDevnet ? undefined : selected)}
           />
@@ -242,34 +315,56 @@ export default function PayBill() {
 
   return (
     <Screen
-      fullHeight
-      right={<CurrencyPicker value={cur} currencies={currencies.data} onSelect={selectCurrency} compact />}
+      tone="tomato"
+      onBack={goBack}
+      right={
+        <>
+          <CurrencyPicker value={cur} currencies={currencies.data} onSelect={selectCurrency} compact />
+          <Chip dark>{networkName}</Chip>
+        </>
+      }
       footer={footer}
+      hero={
+        <View style={styles.hero}>
+          <View style={styles.organizer}>
+            <Avatar name={bill.to} size={42} fill={color.ink} />
+            <View style={styles.flex}>
+              <Copy type="bold" numberOfLines={1}>
+                {bill.note || 'Quits bill'}
+              </Copy>
+              <Copy type="mono">
+                to {bill.to.slice(0, 4)}…{bill.to.slice(-4)}
+              </Copy>
+            </View>
+            {sgt.data === true && <Chip verified>Seeker</Chip>}
+          </View>
+          <View>
+            <Copy type="small" style={styles.label}>
+              Your share
+            </Copy>
+            {preview ? (
+              <Copy type="big" adjustsFontSizeToFit numberOfLines={1}>
+                {money(preview.payerAmount, cur)}
+              </Copy>
+            ) : (
+              <Copy type="big" tone="onTomatoMuted">
+                {rates.isPending ? '…' : '—'}
+              </Copy>
+            )}
+            <Copy type="mono">
+              = {money(Number(bill.total) / bill.n, bill.cur)}
+              {fetchedAt &&
+                ' · rate ' + new Date(fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </Copy>
+            {rates.isPending && (
+              <Copy type="small" tone="onTomatoMuted">
+                Fetching market rates…
+              </Copy>
+            )}
+          </View>
+        </View>
+      }
     >
-      <View style={styles.organizer}>
-        <Copy tone="muted">Pay</Copy>
-        <Copy type="monoBold">
-          {bill.to.slice(0, 4)}…{bill.to.slice(-4)}
-        </Copy>
-        {sgt.data === true && <Chip verified>Seeker verified</Chip>}
-      </View>
-      {!!bill.note && (
-        <Copy type="small" tone="muted">
-          {bill.note}
-        </Copy>
-      )}
-      <View style={styles.share}>
-        <Copy type="small" tone="muted">
-          Your share
-        </Copy>
-        {preview && <Copy type="big">{money(preview.payerAmount, cur)}</Copy>}
-        <Copy type="small" tone="muted">
-          = {money(Number(bill.total) / bill.n, bill.cur)}
-          {fetchedAt &&
-            ' · rate fetched ' + new Date(fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </Copy>
-      </View>
-      {rates.isPending && <Body>Fetching market rates…</Body>}
       <ErrorText
         message={
           error ||
@@ -294,6 +389,7 @@ export default function PayBill() {
         <Action
           title="Try again"
           secondary
+          compact
           onPress={() => {
             void rates.refetch()
             void currencies.refetch()
@@ -304,21 +400,19 @@ export default function PayBill() {
         />
       )}
       {fullyPaid && (
-        <Panel>
-          <Heading>Bill fully paid</Heading>
-          <Body>All {bill.n} shares are accounted for.</Body>
-        </Panel>
+        <EmptyState title="Bill fully paid" body={`All ${bill.n} shares are accounted for. Nothing left to pay.`} />
       )}
       {showRanking && (
         <>
-          <Copy type="medium">Pay with</Copy>
+          <SectionTitle title="Pay with" right={isDevnet ? 'Devnet: SOL only' : 'Ranked for you'} />
           {isDevnet ? (
             preview && (
               <>
                 <TokenCard
                   symbol="SOL"
-                  reason="Devnet: SOL only"
+                  reason="Devnet payments use SOL"
                   amount={sol(preview.lamports).replace(/ SOL$/, '')}
+                  unit="SOL"
                   best
                   selected
                 />
@@ -327,9 +421,19 @@ export default function PayBill() {
             )
           ) : (
             <>
-              {ranking.isFetching && <Body>Checking mainnet balances and liquidity…</Body>}
-              {ranking.data && !ranking.data.pnlAvailable && <Body>Profit/loss unavailable</Body>}
-              {ranking.data?.cards.length === 0 && <Body>No spendable tokens found in this wallet.</Body>}
+              {ranking.isFetching && (
+                <Copy type="small" tone="muted">
+                  Checking mainnet balances and liquidity…
+                </Copy>
+              )}
+              {ranking.data && !ranking.data.pnlAvailable && (
+                <Copy type="small" tone="muted">
+                  Profit/loss unavailable
+                </Copy>
+              )}
+              {ranking.data?.cards.length === 0 && (
+                <EmptyState title="Nothing to pay with" body="No spendable tokens found in this wallet." />
+              )}
               <View style={styles.cards}>
                 {cards.map((token) => (
                   <TokenCard
@@ -337,6 +441,7 @@ export default function PayBill() {
                     symbol={token.label}
                     reason={token.reason}
                     amount={preview ? tokenAmount(token, preview.usd) : undefined}
+                    unit={token.label}
                     value={preview && tokenAmount(token, preview.usd) ? money(preview.usd, 'usd') : undefined}
                     fetched={fetchedLabel(token)}
                     best={token === best}
@@ -353,86 +458,130 @@ export default function PayBill() {
       <Modal
         visible={!!prepared}
         transparent
-        animationType={reducedMotion ? 'none' : 'slide'}
+        statusBarTranslucent
+        animationType={reducedMotion ? 'none' : 'fade'}
         onRequestClose={() => {
           if (!busy) setPrepared(undefined)
         }}
       >
         {prepared && (
-          <SafeAreaView style={styles.sheetBackdrop} edges={['bottom']}>
-            <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheet} alwaysBounceVertical={false}>
-              <Copy type="display" tone="paper">
-                Confirm {networkName} payment
-              </Copy>
-              <SheetRow
-                label="You pay"
-                value={prepared.pay + ' (≈ ' + money(prepared.payerAmount, prepared.currency) + ').'}
-              />
-              {prepared.maxPay && <SheetRow label="Maximum swap input" value={prepared.maxPay + '.'} />}
-              <SheetRow label="Organizer receives" value={prepared.receives + '.'} />
-              <SheetRow label="Estimated network fee" value={sol(prepared.fee) + '.'} />
-              {prepared.deposits?.map(({ label, amount }) => (
-                <SheetRow key={label} label={label} value={sol(amount) + '.'} />
-              ))}
-              {prepared.priceFetchedAt && (
-                <SheetRow label="Price fetched" value={new Date(prepared.priceFetchedAt).toLocaleString()} />
-              )}
-              <Attribution inverse updatedAt={prepared.quote.updatedAt} />
-              <Action
-                inverse
-                title={busy ? 'Waiting for wallet…' : 'Sign and pay'}
-                disabled={busy}
-                onPress={() => {
-                  if (!receiptKey || operation.current) return
-                  if (!canReview) {
-                    setPrepared(undefined)
-                    setError(fullyPaid ? 'This bill is already fully paid.' : 'Could not verify the bill. Try again.')
-                    return
-                  }
-                  if (
-                    !rightNetwork ||
-                    account?.address !== prepared.payer ||
-                    Date.now() - prepared.quote.updatedAt > 600_000
-                  ) {
-                    setPrepared(undefined)
-                    setError('The wallet, network or rate changed. Review the payment again.')
-                    return
-                  }
-                  operation.current = true
-                  setBusy(true)
-                  setError('')
-                  void (async () => {
-                    try {
-                      const signature = await prepared.send()
-                      const sent = {
-                        signature,
-                        pay: prepared.maxPay ? 'Up to ' + prepared.maxPay : prepared.pay,
-                        receives: prepared.receives,
-                        payerAmount: prepared.payerAmount,
-                        currency: prepared.currency,
-                        updatedAt: prepared.quote.updatedAt,
-                        priceFetchedAt: prepared.priceFetchedAt,
+          <View style={styles.sheetBackdrop}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              style={styles.flex}
+              onPress={() => {
+                if (!busy) setPrepared(undefined)
+              }}
+            />
+            <Animated.View
+              entering={SlideInDown.springify().damping(20).stiffness(220).reduceMotion(ReduceMotion.System)}
+              style={styles.sheetPanel}
+            >
+              <SafeAreaView edges={['bottom']}>
+                <ScrollView contentContainerStyle={styles.sheet} alwaysBounceVertical={false}>
+                  <View style={styles.handle} />
+                  <View style={styles.sheetHead}>
+                    <Copy type="display" tone="paper" style={styles.flex}>
+                      Confirm payment
+                    </Copy>
+                    <View style={styles.sheetChip}>
+                      <Copy type="caption" style={styles.sheetChipText}>
+                        {networkName}
+                      </Copy>
+                    </View>
+                  </View>
+                  <View style={styles.payCard}>
+                    <TokenDot symbol={prepared.pay.split(' ').pop() ?? '?'} size={46} />
+                    <View style={styles.flex}>
+                      <Copy type="small" tone="panelMuted">
+                        You pay
+                      </Copy>
+                      <Copy type="share" tone="paper" adjustsFontSizeToFit numberOfLines={1}>
+                        {prepared.pay}
+                      </Copy>
+                    </View>
+                    <Copy type="mono" tone="panelMuted">
+                      ≈ {money(prepared.payerAmount, prepared.currency)}
+                    </Copy>
+                  </View>
+                  {prepared.maxPay && <SheetRow label="Maximum swap input" value={prepared.maxPay} />}
+                  <SheetRow label="Organizer receives" value={prepared.receives} />
+                  <SheetRow label="Network fee (est.)" value={sol(prepared.fee)} />
+                  {prepared.deposits?.map(({ label, amount }) => (
+                    <SheetRow key={label} label={label} value={sol(amount)} />
+                  ))}
+                  {prepared.priceFetchedAt && (
+                    <SheetRow label="Price fetched" value={new Date(prepared.priceFetchedAt).toLocaleString()} />
+                  )}
+                  {!isDevnet && (
+                    <View style={styles.atomic}>
+                      <Copy type="small" tone="panelMuted">
+                        One transaction: the swap and the payment land together, or nothing happens.
+                      </Copy>
+                    </View>
+                  )}
+                  <Attribution inverse updatedAt={prepared.quote.updatedAt} />
+                  <Action
+                    tone="accent"
+                    title={busy ? 'Waiting for wallet…' : 'Sign and pay'}
+                    loading={busy}
+                    disabled={busy}
+                    onPress={() => {
+                      if (!receiptKey || operation.current) return
+                      if (!canReview) {
+                        setPrepared(undefined)
+                        setError(
+                          fullyPaid ? 'This bill is already fully paid.' : 'Could not verify the bill. Try again.',
+                        )
+                        return
                       }
-                      setSubmitted({ key: receiptKey, payment: sent })
-                      await AsyncStorage.setItem(receiptKey, JSON.stringify(sent))
-                    } catch (error) {
-                      setError(
-                        message(
-                          error,
-                          'The wallet or network could not submit the payment. Check your wallet activity before trying again.',
-                        ),
-                      )
-                    } finally {
-                      setPrepared(undefined)
-                      setBusy(false)
-                      operation.current = false
-                    }
-                  })()
-                }}
-              />
-              <Action title="Cancel" inverse secondary disabled={busy} onPress={() => setPrepared(undefined)} />
-            </ScrollView>
-          </SafeAreaView>
+                      if (
+                        !rightNetwork ||
+                        account?.address !== prepared.payer ||
+                        Date.now() - prepared.quote.updatedAt > 600_000
+                      ) {
+                        setPrepared(undefined)
+                        setError('The wallet, network or rate changed. Review the payment again.')
+                        return
+                      }
+                      operation.current = true
+                      setBusy(true)
+                      setError('')
+                      void (async () => {
+                        try {
+                          const signature = await prepared.send()
+                          const sent = {
+                            signature,
+                            pay: prepared.maxPay ? 'Up to ' + prepared.maxPay : prepared.pay,
+                            receives: prepared.receives,
+                            payerAmount: prepared.payerAmount,
+                            currency: prepared.currency,
+                            updatedAt: prepared.quote.updatedAt,
+                            priceFetchedAt: prepared.priceFetchedAt,
+                          }
+                          setSubmitted({ key: receiptKey, payment: sent })
+                          await AsyncStorage.setItem(receiptKey, JSON.stringify(sent))
+                        } catch (error) {
+                          setError(
+                            message(
+                              error,
+                              'The wallet or network could not submit the payment. Check your wallet activity before trying again.',
+                            ),
+                          )
+                        } finally {
+                          setPrepared(undefined)
+                          setBusy(false)
+                          operation.current = false
+                        }
+                      })()
+                    }}
+                  />
+                  <Action title="Cancel" inverse secondary disabled={busy} onPress={() => setPrepared(undefined)} />
+                </ScrollView>
+              </SafeAreaView>
+            </Animated.View>
+          </View>
         )}
       </Modal>
     </Screen>
@@ -457,6 +606,7 @@ function fetchedLabel(token: RankedToken) {
 
 /** Read-only: ranks a mainnet address's holdings for a USDC settlement. The Devnet payment still uses SOL. */
 function MainnetRankingPreview({ shareUsd }: { shareUsd: number }) {
+  const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const [owner, setOwner] = useState<Address>()
   const [invalid, setInvalid] = useState(false)
@@ -465,60 +615,83 @@ function MainnetRankingPreview({ shareUsd }: { shareUsd: number }) {
   const best = cards.find((token) => token.eligible)
   return (
     <View style={styles.preview}>
-      <Copy type="medium">Preview a mainnet ranking</Copy>
-      <Copy type="small" tone="muted">
-        Enter any mainnet address to see how Quits would rank its tokens for this share settled in USDC. Nothing is
-        signed. This Devnet payment still uses SOL.
-      </Copy>
-      <Field
-        accessibilityLabel="Mainnet address to preview"
-        placeholder="Mainnet address"
-        value={input}
-        onChangeText={(value) => {
-          setInput(value)
-          setInvalid(false)
-        }}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <Action
-        title={ranking.isFetching ? 'Checking mainnet balances and liquidity…' : 'Preview ranking'}
-        secondary
-        disabled={!input.trim() || ranking.isFetching}
-        onPress={() => {
-          const value = input.trim()
-          if (isAddress(value)) setOwner(value)
-          else setInvalid(true)
-        }}
-      />
-      <ErrorText
-        message={
-          (invalid && 'Enter a valid Solana address.') ||
-          (ranking.error && message(ranking.error, 'Could not load that wallet or its market data.')) ||
-          undefined
-        }
-      />
-      {owner && ranking.data && (
-        <>
-          <Copy type="small" tone="muted">
-            Preview using the mainnet holdings of {owner.slice(0, 4)}…{owner.slice(-4)}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((value) => !value)}
+        style={({ pressed }) => [styles.previewToggle, pressed && styles.pressed]}
+      >
+        <View style={styles.flex}>
+          <Copy type="bold">See how a mainnet wallet would rank</Copy>
+          <Copy type="caption" tone="muted">
+            Preview only. Nothing is signed, and this Devnet payment still uses SOL.
           </Copy>
-          {!ranking.data.pnlAvailable && <Body>Profit/loss unavailable</Body>}
-          {cards.length === 0 && <Body>No spendable tokens found in this wallet.</Body>}
-          <View style={styles.cards}>
-            {cards.map((token) => (
-              <TokenCard
-                key={tokenKey(token)}
-                symbol={token.label}
-                reason={token.reason}
-                amount={tokenAmount(token, shareUsd)}
-                value={tokenAmount(token, shareUsd) ? money(shareUsd, 'usd') : undefined}
-                fetched={fetchedLabel(token)}
-                best={token === best}
-                excluded={!token.eligible}
-              />
-            ))}
-          </View>
+        </View>
+        <Copy type="title">{open ? '−' : '+'}</Copy>
+      </Pressable>
+      {open && (
+        <>
+          <Field
+            accessibilityLabel="Mainnet address to preview"
+            placeholder="Any mainnet address"
+            value={input}
+            onChangeText={(value) => {
+              setInput(value)
+              setInvalid(false)
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <Action
+            title={ranking.isFetching ? 'Checking balances and liquidity…' : 'Preview ranking'}
+            secondary
+            compact
+            loading={ranking.isFetching}
+            disabled={!input.trim() || ranking.isFetching}
+            onPress={() => {
+              const value = input.trim()
+              if (isAddress(value)) setOwner(value)
+              else setInvalid(true)
+            }}
+          />
+          <ErrorText
+            message={
+              (invalid && 'Enter a valid Solana address.') ||
+              (ranking.error && message(ranking.error, 'Could not load that wallet or its market data.')) ||
+              undefined
+            }
+          />
+          {owner && ranking.data && (
+            <>
+              <Copy type="small" tone="muted">
+                Ranking for {owner.slice(0, 4)}…{owner.slice(-4)}, settled in USDC
+              </Copy>
+              {!ranking.data.pnlAvailable && (
+                <Copy type="small" tone="muted">
+                  Profit/loss unavailable
+                </Copy>
+              )}
+              {cards.length === 0 && (
+                <EmptyState title="Nothing to rank" body="No spendable tokens found in this wallet." />
+              )}
+              <View style={styles.cards}>
+                {cards.map((token) => (
+                  <TokenCard
+                    key={tokenKey(token)}
+                    symbol={token.label}
+                    reason={token.reason}
+                    amount={tokenAmount(token, shareUsd)}
+                    unit={token.label}
+                    value={tokenAmount(token, shareUsd) ? money(shareUsd, 'usd') : undefined}
+                    fetched={fetchedLabel(token)}
+                    best={token === best}
+                    excluded={!token.eligible}
+                    preview
+                  />
+                ))}
+              </View>
+            </>
+          )}
         </>
       )}
     </View>
@@ -529,123 +702,229 @@ function TokenCard({
   symbol,
   reason,
   amount,
+  unit,
   value,
   fetched,
   best = false,
   selected = false,
   excluded = false,
+  preview = false,
   onPress,
 }: {
   symbol: string
   reason: string
   amount?: string
+  unit?: string
   value?: string
   fetched?: string
   best?: boolean
   selected?: boolean
   excluded?: boolean
+  preview?: boolean
   onPress?: () => void
 }) {
+  const highlight = !preview && (selected || (best && !onPress))
   const body = (
     <>
-      <TokenDot symbol={symbol.length > 6 ? '?' : symbol} />
-      <View style={styles.tokenDetails}>
-        <Copy type="bold" style={styles.tokenName}>
-          {symbol}
+      <TokenDot symbol={symbol.length > 6 ? '?' : symbol} size={44} />
+      <View style={styles.flex}>
+        <View style={styles.tokenTitle}>
+          <Copy type="bold" style={styles.tokenName} numberOfLines={1}>
+            {symbol}
+          </Copy>
+          {best && !excluded && (
+            <View style={[styles.badge, preview && styles.badgePreview]}>
+              <Copy type="caption" tone={preview ? 'ink' : 'paper'} style={styles.badgeText}>
+                {preview ? 'PREVIEW BEST' : 'BEST'}
+              </Copy>
+            </View>
+          )}
+        </View>
+        <Copy type="small" tone="muted">
+          {excluded ? 'Skipped: ' + reason : reason}
         </Copy>
-        <Copy type="caption" tone="muted">
-          {reason}
-        </Copy>
-        {!!fetched && (
+        {!!fetched && !excluded && (
           <Copy type="caption" tone="muted">
             {fetched}
           </Copy>
         )}
       </View>
-      <View style={styles.tokenValue}>
-        <Copy type="monoBold">{excluded ? 'skip' : amount}</Copy>
-        {!!value && (
-          <Copy type="caption" tone="muted">
-            {value}
+      {!excluded && (
+        <View style={styles.tokenValue}>
+          <Copy type="monoBold" numberOfLines={1} adjustsFontSizeToFit>
+            {amount}
           </Copy>
-        )}
-      </View>
+          {!!(value || unit) && (
+            <Copy type="caption" tone="muted">
+              {value ?? unit}
+            </Copy>
+          )}
+        </View>
+      )}
     </>
   )
-  const style = [styles.card, (best || selected) && styles.selected, best && styles.best, excluded && styles.excluded]
-  return (
-    <View style={best && styles.shadowContainer}>
-      {best && <View pointerEvents="none" style={styles.shadow} />}
-      {onPress ? (
-        <Pressable
-          accessibilityRole="radio"
-          accessibilityState={{ selected, checked: selected }}
-          onPress={onPress}
-          style={style}
-        >
-          {body}
-        </Pressable>
-      ) : (
-        <View style={style}>{body}</View>
-      )}
-    </View>
+  const style = [styles.card, highlight && styles.selected, preview && styles.previewCard, excluded && styles.excluded]
+  const card = onPress ? (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected, checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => [style, pressed && styles.pressed]}
+    >
+      {body}
+    </Pressable>
+  ) : (
+    <View style={style}>{body}</View>
+  )
+  return highlight ? (
+    <Raised shadow={color.tomato} offset={5} borderRadius={radius.token}>
+      {card}
+    </Raised>
+  ) : (
+    card
   )
 }
 
 function SheetRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.sheetRow}>
-      <Copy type="bold" tone="paper">
+      <Copy type="small" tone="panelMuted">
         {label}
       </Copy>
-      <Copy type="mono" tone="panelMuted">
+      <Copy type="mono" tone="paper" style={styles.sheetValue}>
         {value}
       </Copy>
     </View>
   )
 }
 
+function StubLine({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.stubLine}>
+      <Copy type="mono" tone="muted">
+        {label.toUpperCase()}
+      </Copy>
+      <Copy type="monoBold" style={styles.stubValue}>
+        {value}
+      </Copy>
+    </View>
+  )
+}
+
+function TornEdge() {
+  const teeth = 18
+  const width = 100 / teeth
+  let d = 'M0 0H100V2'
+  for (let i = teeth - 1; i >= 0; i--) d += `L${i * width + width / 2} 8L${i * width} 2`
+  d += 'Z'
+  return (
+    <Svg width="100%" height={10} viewBox="0 0 100 8" preserveAspectRatio="none">
+      <Path d={d} fill={color.paper} />
+    </Svg>
+  )
+}
+
 const styles = StyleSheet.create({
-  organizer: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.row },
-  share: { gap: 2 },
-  cards: { gap: 8 },
-  preview: { gap: space.block, marginTop: space.block },
+  flex: { flex: 1 },
+  center: { textAlign: 'center' },
+  pressed: { opacity: 0.75 },
+  hero: { gap: 16, paddingTop: 6 },
+  organizer: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  label: { fontFamily: quits.font.semibold },
+  cards: { gap: 10 },
+  preview: { gap: space.block, marginTop: 4 },
+  previewToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 64,
+    padding: 14,
+    borderRadius: radius.token,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: color.dashed,
+  },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 8,
+    gap: 12,
+    padding: 12,
+    minHeight: 68,
     borderRadius: radius.token,
-    borderWidth: quits.border.token,
+    borderWidth: 1.5,
     borderColor: color.line,
     backgroundColor: color.paper,
   },
-  selected: { borderColor: color.ink },
-  best: { backgroundColor: color.best },
-  shadowContainer: { marginRight: quits.shadow.bestToken, marginBottom: quits.shadow.bestToken },
-  shadow: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+  selected: { borderColor: color.ink, borderWidth: 2, backgroundColor: color.best },
+  previewCard: { borderStyle: 'dashed', borderColor: color.dashed },
+  excluded: { opacity: 0.6, borderStyle: 'dashed', borderColor: color.dashed },
+  tokenTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tokenName: { fontSize: 16, flexShrink: 1 },
+  tokenValue: { alignItems: 'flex-end', maxWidth: '40%' },
+  badge: { backgroundColor: color.ink, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  badgePreview: { backgroundColor: color.chip },
+  badgeText: { fontFamily: quits.font.bold, fontSize: 11 },
+  sheetBackdrop: { flex: 1, backgroundColor: color.overlay },
+  sheetPanel: {
+    maxHeight: '90%',
     backgroundColor: color.ink,
-    borderRadius: radius.token,
-    transform: [{ translateX: quits.shadow.bestToken }, { translateY: quits.shadow.bestToken }],
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
   },
-  excluded: { opacity: 0.45 },
-  tokenDetails: { flex: 1 },
-  tokenName: { fontSize: 12 },
-  tokenValue: { alignItems: 'flex-end', maxWidth: '38%' },
-  sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: color.overlay },
-  sheetScroll: {
-    flexGrow: 0,
-    maxHeight: '86%',
-    backgroundColor: color.ink,
-    borderTopLeftRadius: radius.panel,
-    borderTopRightRadius: radius.panel,
+  sheet: { gap: space.block, paddingHorizontal: 22, paddingTop: 10, paddingBottom: 18 },
+  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 5, backgroundColor: color.panelLine },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
+  sheetChip: { backgroundColor: color.tomato, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  sheetChipText: { color: color.ink, fontFamily: quits.font.bold },
+  payCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: color.inkSoft,
+    marginVertical: 4,
   },
-  sheet: { gap: space.block, padding: space.screen },
-  sheetRow: { paddingTop: space.block, gap: 4, borderTopWidth: 1, borderColor: color.panelLine, borderStyle: 'dashed' },
-  signature: { padding: 12, borderRadius: radius.row, backgroundColor: color.surface },
+  sheetRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: 12,
+    paddingTop: 12,
+    borderTopWidth: 1.5,
+    borderColor: color.panelLine,
+    borderStyle: 'dashed',
+  },
+  sheetValue: { flexShrink: 1, textAlign: 'right' },
+  atomic: { padding: 12, borderRadius: 14, backgroundColor: color.inkSoft },
+  receiptTop: { alignItems: 'center', gap: 8, paddingTop: 12, paddingBottom: 8 },
+  receiptMark: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: color.paper,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stub: {
+    backgroundColor: color.paper,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    paddingBottom: 6,
+  },
+  stubLine: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 6 },
+  stubValue: { flexShrink: 1, textAlign: 'right' },
+  stubTx: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: 48,
+    alignItems: 'center',
+    marginTop: 6,
+    borderTopWidth: 1.5,
+    borderTopColor: color.dashed,
+    borderStyle: 'dashed',
+  },
 })

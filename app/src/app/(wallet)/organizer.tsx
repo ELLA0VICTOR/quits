@@ -1,9 +1,19 @@
 import * as Clipboard from 'expo-clipboard'
 import { useQuery } from '@tanstack/react-query'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Easing, Linking, Pressable, StyleSheet, View } from 'react-native'
+import { Linking, Pressable, Share, StyleSheet, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
+import Animated, {
+  FadeInDown,
+  FadeInUp,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
+import Svg, { Path } from 'react-native-svg'
 import { createSolanaDevnet, createSolanaMainnet } from '@wallet-ui/react-native-kit'
 import { createSolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { encodeBill, explorer, money, readBills, sol, units } from '@/features/bills/bill'
@@ -14,16 +24,17 @@ import { usdcMint } from '@/features/bills/ranking'
 import {
   Action,
   Attribution,
-  Body,
+  Avatar,
   Chip,
   Copy,
+  EmptyState,
   ErrorText,
   Heading,
   message,
+  ProgressBar,
+  Raised,
   Screen,
-  TokenDot,
 } from '@/features/bills/ui'
-import { useReducedMotion } from '@/features/shell/data-access/use-reduced-motion'
 import { quits } from '@/features/shell/theme'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
 
@@ -36,50 +47,21 @@ function paymentAmount(payment: Payment, settlement: string) {
   return settlement === 'SOL' ? sol(payment.amount) : units(payment.amount, 6) + ' ' + settlement
 }
 
-function PaymentRow({
-  payment,
-  settlement,
-  net,
-  reduced,
-}: {
-  payment: Payment
-  settlement: string
-  net: 'devnet' | 'mainnet'
-  reduced: boolean
-}) {
+function PaymentRow({ payment, settlement, net }: { payment: Payment; settlement: string; net: 'devnet' | 'mainnet' }) {
   const sgt = useHasSeekerGenesisToken(payment.payer)
-  const [visible] = useState(() => new Animated.Value(0))
-
-  useEffect(() => {
-    if (reduced) {
-      visible.setValue(1)
-      return
-    }
-    const animation = Animated.timing(visible, { toValue: 1, duration: motion.row, useNativeDriver: true })
-    animation.start()
-    return () => animation.stop()
-  }, [reduced, visible])
 
   return (
-    <Animated.View
-      style={[
-        styles.row,
-        {
-          opacity: visible,
-          transform: [{ translateY: visible.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
-        },
-      ]}
-    >
+    <Animated.View entering={FadeInUp.duration(motion.row).reduceMotion(ReduceMotion.System)} style={styles.row}>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={'View payment on Explorer, paid ' + paymentAmount(payment, settlement)}
         onPress={() => void Linking.openURL(explorer(payment.signature, net))}
-        style={styles.payment}
+        style={({ pressed }) => [styles.payment, pressed && styles.pressed]}
       >
-        <TokenDot symbol={settlement} size={22} initial />
+        <Avatar name={payment.payer} size={38} />
         <View style={styles.paymentDetails}>
           <View style={styles.payer}>
-            <Copy type="mono">
+            <Copy type="monoBold">
               {payment.payer.slice(0, 4)}…{payment.payer.slice(-4)}
             </Copy>
             {sgt.data === true && <Chip verified>SGT</Chip>}
@@ -98,45 +80,10 @@ function PaymentRow({
   )
 }
 
-function Progress({ paid, total, reduced }: { paid: number; total: number; reduced: boolean }) {
-  const [progress] = useState(() => new Animated.Value(paid / total))
-
-  useEffect(() => {
-    if (reduced) {
-      progress.setValue(paid / total)
-      return
-    }
-    const animation = Animated.timing(progress, {
-      toValue: paid / total,
-      duration: motion.progress,
-      easing: Easing.bezier(0.2, 0.8, 0.2, 1),
-      useNativeDriver: false,
-    })
-    animation.start()
-    return () => animation.stop()
-  }, [paid, total, progress, reduced])
-
-  return (
-    <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: paid }}>
-      <Animated.View
-        style={[styles.fill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}
-      />
-    </View>
-  )
-}
-
-function PaymentToast({
-  payments,
-  settlement,
-  reduced,
-}: {
-  payments?: Payment[]
-  settlement: string
-  reduced: boolean
-}) {
+function PaymentToast({ payments, settlement }: { payments?: Payment[]; settlement: string }) {
   const seen = useRef<Set<string> | undefined>(undefined)
   const [payment, setPayment] = useState<Payment>()
-  const [progress] = useState(() => new Animated.Value(0))
+  const offset = useSharedValue(-120)
 
   useEffect(() => {
     if (!payments) return
@@ -155,43 +102,25 @@ function PaymentToast({
 
   useEffect(() => {
     if (!payment) return
-    if (reduced) progress.setValue(1)
-    else Animated.timing(progress, { toValue: 1, duration: motion.toast, useNativeDriver: true }).start()
+    offset.value = withSpring(0, { damping: 14, stiffness: 180, reduceMotion: ReduceMotion.System })
     const hold = setTimeout(() => {
-      if (reduced) {
-        progress.setValue(0)
-        setPayment(undefined)
-      } else {
-        Animated.timing(progress, { toValue: 0, duration: motion.toast, useNativeDriver: true }).start(
-          ({ finished }) => {
-            if (finished) setPayment(undefined)
-          },
-        )
-      }
+      offset.value = withTiming(-120, { duration: motion.toast, reduceMotion: ReduceMotion.System })
     }, motion.toastHold)
+    const clear = setTimeout(() => setPayment(undefined), motion.toastHold + motion.toast)
     return () => {
       clearTimeout(hold)
-      progress.stopAnimation()
+      clearTimeout(clear)
     }
-  }, [payment, progress, reduced])
+  }, [payment, offset])
 
+  const animated = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }))
   if (!payment) return null
   return (
-    <Animated.View
-      pointerEvents="none"
-      accessibilityLiveRegion="polite"
-      style={[
-        styles.toast,
-        {
-          opacity: progress,
-          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-65, 0] }) }],
-        },
-      ]}
-    >
+    <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.toast, animated]}>
       <View style={styles.toastMark}>
-        <Copy type="wordmark">q</Copy>
+        <Copy type="title">q</Copy>
       </View>
-      <View>
+      <View style={styles.toastText}>
         <Copy tone="paper" type="bold">
           Share received
         </Copy>
@@ -200,6 +129,14 @@ function PaymentToast({
         </Copy>
       </View>
     </Animated.View>
+  )
+}
+
+function Check({ size = 22, stroke = color.paper }: { size?: number; stroke?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={stroke} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
   )
 }
 
@@ -221,12 +158,14 @@ export default function Organizer() {
   } catch (error) {
     quoteError = message(error)
   }
-  const reduced = useReducedMotion()
   if (!bill) {
     return (
-      <Screen fullHeight>
-        <Body>{saved.isPending ? 'Loading bill…' : 'Bill unavailable on this device.'}</Body>
-        {saved.error && <Action title="Try again" onPress={() => void saved.refetch()} />}
+      <Screen onBack={() => router.navigate('/')}>
+        <EmptyState
+          title={saved.isPending ? 'Loading bill…' : 'Bill not found'}
+          body={saved.isPending ? undefined : 'This bill is not stored on this phone.'}
+          action={saved.error ? <Action title="Try again" onPress={() => void saved.refetch()} /> : undefined}
+        />
       </Screen>
     )
   }
@@ -234,104 +173,169 @@ export default function Organizer() {
   const link = encodeBill(bill)
   const received = payments.data ?? []
   const paid = paidShares(bill, received)
+  const settled = paid >= bill.n
   const network = bill.net === 'mainnet' ? 'Mainnet' : 'Devnet'
   const share = money(Number(bill.total) / bill.n, bill.cur)
+  const waiting = Math.max(0, bill.n - paid)
   return (
     <Screen
-      fullHeight
-      right={<Chip>{network}</Chip>}
-      overlay={<PaymentToast key={bill.id} payments={payments.data} settlement={bill.settle} reduced={reduced} />}
-    >
-      <View>
-        <Heading>{bill.note || 'Your bill'}</Heading>
-        <Copy type="small" tone="muted">
-          {money(Number(bill.total), bill.cur)} · {bill.n} people · receive {bill.settle}
-        </Copy>
-      </View>
-      <View style={styles.qr} accessibilityLabel="Bill QR code">
-        <QRCode value={link} size={225} quietZone={8} color={color.ink} ecl="H" />
-        <View pointerEvents="none" style={styles.qrMark}>
-          <View style={styles.qrDash} />
-        </View>
-      </View>
-      <View style={styles.split}>
-        <Copy type="small" tone="muted">
-          Each pays
-        </Copy>
-        <Copy type="share">{share}</Copy>
-      </View>
-      <View style={styles.progressGroup}>
-        <View style={styles.split}>
-          <Copy>
-            <Copy type="bold">
-              {paid} of {bill.n}
-            </Copy>{' '}
-            paid
+      tone="ink"
+      onBack={() => router.navigate('/')}
+      right={
+        <View style={styles.live}>
+          <View style={[styles.liveDot, settled && { backgroundColor: color.mint }]} />
+          <Copy type="caption" tone="panelMuted">
+            {settled ? 'Settled' : 'Live tracking'} · {network}
           </Copy>
-          {preview && (
-            <Copy type="small" tone="muted">
-              ≈{' '}
-              {bill.settle === 'SOL'
-                ? preview.usdc.toFixed(2) + ' USDC'
-                : preview.settlement.toFixed(6) + ' ' + bill.settle}{' '}
-              each
-            </Copy>
-          )}
         </View>
-        <Progress paid={paid} total={bill.n} reduced={reduced} />
-      </View>
+      }
+      overlay={<PaymentToast key={bill.id} payments={payments.data} settlement={bill.settle} />}
+      hero={
+        <>
+          <View style={styles.titleBlock}>
+            <Heading tone="paper">{bill.note || 'Your bill'}</Heading>
+            <Copy type="mono" tone="panelMuted">
+              {money(Number(bill.total), bill.cur)} · {bill.n} people · receive {bill.settle}
+            </Copy>
+          </View>
+          <Animated.View
+            entering={FadeInDown.duration(motion.reveal).reduceMotion(ReduceMotion.System)}
+            style={styles.qrWrap}
+          >
+            <Raised shadow={color.tomato} offset={7} borderRadius={radius.qr}>
+              <View style={styles.qr} accessibilityLabel="Bill QR code">
+                <View style={settled && styles.qrDim}>
+                  <QRCode value={link} size={210} quietZone={6} color={color.ink} ecl="H" />
+                  <View pointerEvents="none" style={styles.qrMarkLayer}>
+                    <View style={styles.qrMark}>
+                      <View style={styles.qrDash} />
+                    </View>
+                  </View>
+                </View>
+                {settled && (
+                  <View pointerEvents="none" style={styles.stamp}>
+                    <Copy type="title" tone="paper">
+                      PAID
+                    </Copy>
+                  </View>
+                )}
+                <Copy type="small" style={styles.qrCaption}>
+                  {settled ? 'Everyone has paid' : 'Scan with the Quits app'}
+                </Copy>
+              </View>
+            </Raised>
+          </Animated.View>
+          <View style={styles.split}>
+            <Copy type="share" tone="paper">
+              {paid} of {bill.n} paid
+            </Copy>
+            <View style={styles.each}>
+              <Copy type="monoBold" tone="paper">
+                {share} each
+              </Copy>
+              {preview && (
+                <Copy type="caption" tone="panelMuted">
+                  ≈{' '}
+                  {bill.settle === 'SOL'
+                    ? preview.usdc.toFixed(2) + ' USDC'
+                    : preview.settlement.toFixed(6) + ' ' + bill.settle}
+                </Copy>
+              )}
+            </View>
+          </View>
+          <ProgressBar
+            value={paid}
+            total={bill.n}
+            height={12}
+            track={color.panelTrack}
+            fill={settled ? color.mint : color.tomato}
+          />
+        </>
+      }
+      footer={
+        <>
+          <View style={styles.actions}>
+            <View style={styles.flex}>
+              <Action
+                title="Copy link"
+                secondary
+                compact
+                onPress={() => {
+                  void Clipboard.setStringAsync(link).then(
+                    () => setCopyState('Bill link copied.'),
+                    () => setCopyState('Could not copy bill link.'),
+                  )
+                }}
+              />
+            </View>
+            <View style={styles.flex}>
+              <Action
+                title="Share"
+                compact
+                shadow={false}
+                onPress={() => void Share.share({ message: link }).catch(() => setCopyState('Could not open share.'))}
+              />
+            </View>
+          </View>
+          <Attribution updatedAt={preview?.updatedAt} />
+        </>
+      }
+    >
+      {settled && (
+        <Animated.View
+          entering={FadeInUp.duration(motion.row).reduceMotion(ReduceMotion.System)}
+          style={styles.settled}
+        >
+          <View style={styles.settledMark}>
+            <Check />
+          </View>
+          <View style={styles.flex}>
+            <Copy type="title" tone="paper">
+              Bill settled
+            </Copy>
+            <Copy type="small" tone="successText">
+              Everyone paid their share of {money(Number(bill.total), bill.cur)}.
+            </Copy>
+          </View>
+        </Animated.View>
+      )}
       <View style={styles.rows}>
         <View style={[styles.row, styles.organizerRow]}>
           <View style={styles.payment}>
-            <TokenDot symbol="Y" size={22} fill={color.tomato} />
+            <Avatar name="You" size={38} fill={color.tomato} />
             <View style={styles.paymentDetails}>
-              <Copy type="mono">You</Copy>
+              <Copy type="bold">You</Copy>
               <Copy type="caption" tone="muted">
-                paid the bill
+                Organizer · your share
               </Copy>
             </View>
-            <Copy type="monoBold">share</Copy>
+            <Copy type="monoBold">{share}</Copy>
           </View>
         </View>
         {received.map((payment) => (
-          <PaymentRow
-            key={payment.signature}
-            payment={payment}
-            settlement={bill.settle}
-            net={bill.net}
-            reduced={reduced}
-          />
+          <PaymentRow key={payment.signature} payment={payment} settlement={bill.settle} net={bill.net} />
         ))}
-        {Array.from({ length: bill.n - paid }, (_, index) => (
-          <View style={styles.unpaid} key={index}>
-            <Copy type="mono" tone="placeholder">
-              Waiting for a share
+        {waiting > 0 && (
+          <View style={styles.unpaid}>
+            <View style={styles.unpaidMark}>
+              <Copy type="bold" tone="muted">
+                ?
+              </Copy>
+            </View>
+            <Copy type="small" tone="muted">
+              {paid === 0 && received.length === 0 ? 'Waiting for the first payment…' : `Waiting for ${waiting} more…`}
             </Copy>
           </View>
-        ))}
+        )}
       </View>
-      {paid === bill.n && (
-        <Copy type="bold" tone="success">
-          Bill fully paid.
-        </Copy>
-      )}
-      <Attribution updatedAt={preview?.updatedAt} />
-      <Action
-        title="Copy bill link"
-        secondary
-        onPress={() => {
-          void Clipboard.setStringAsync(link).then(
-            () => setCopyState('Bill link copied.'),
-            () => setCopyState('Could not copy bill link.'),
-          )
-        }}
-      />
       {!!copyState && (
-        <Copy type="small" tone="muted">
+        <Copy type="small" tone="muted" accessibilityLiveRegion="polite">
           {copyState}
         </Copy>
       )}
-      {!alerts.enabled && <Action title="Enable payment alerts" secondary onPress={() => void alerts.enable()} />}
+      {!alerts.enabled && (
+        <Action title="Enable payment alerts" secondary compact onPress={() => void alerts.enable()} />
+      )}
       <ErrorText
         message={
           alerts.error ||
@@ -349,63 +353,121 @@ export default function Organizer() {
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  pressed: { opacity: 0.7 },
+  live: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
+  liveDot: { width: 8, height: 8, borderRadius: 8, backgroundColor: color.tomato },
+  titleBlock: { gap: 6, marginTop: 4 },
+  qrWrap: { alignItems: 'center', marginTop: 8, marginBottom: 6 },
   qr: {
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: 10,
+    gap: 8,
+    padding: 16,
     backgroundColor: color.paper,
-    borderColor: color.ink,
-    borderWidth: quits.border.qr,
     borderRadius: radius.qr,
   },
-  qrMark: {
+  qrDim: { opacity: 0.25 },
+  qrMarkLayer: {
     position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrMark: {
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: color.tomato,
-    width: 37,
-    height: 37,
-    borderRadius: 8,
+    width: 44,
+    height: 44,
+    borderRadius: 10,
   },
-  qrDash: { width: 20, borderBottomColor: color.ink, borderBottomWidth: 2, borderStyle: 'dashed' },
-  split: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.row },
-  progressGroup: { gap: 5 },
-  track: { height: 8, borderRadius: 8, overflow: 'hidden', backgroundColor: color.chip },
-  fill: { height: '100%', borderRadius: 8, backgroundColor: color.tomato },
+  qrDash: { width: 22, borderBottomColor: color.ink, borderBottomWidth: 2, borderStyle: 'dashed' },
+  qrCaption: { fontFamily: quits.font.semibold },
+  stamp: {
+    position: 'absolute',
+    top: 92,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: color.success,
+    transform: [{ rotate: '-8deg' }],
+  },
+  split: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: space.row },
+  each: { alignItems: 'flex-end' },
+  actions: { flexDirection: 'row', gap: 10 },
+  settled: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: radius.token,
+    backgroundColor: color.success,
+  },
+  settledMark: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: color.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rows: { gap: space.row },
   row: { borderRadius: radius.row, backgroundColor: color.surface },
   organizerRow: { backgroundColor: color.organizer },
-  payment: { paddingVertical: 7, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  paymentDetails: { flex: 1 },
+  payment: {
+    minHeight: 58,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  paymentDetails: { flex: 1, gap: 2 },
   payer: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   unpaid: {
-    borderWidth: quits.border.token,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 2,
     borderStyle: 'dashed',
     borderColor: color.dashed,
     borderRadius: radius.row,
-    paddingHorizontal: 11,
-    minHeight: 34,
+    paddingHorizontal: 12,
+    minHeight: 58,
+  },
+  unpaidMark: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: color.chip,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   toast: {
     position: 'absolute',
-    top: 16,
+    top: 10,
     left: space.screen,
     right: space.screen,
     zIndex: 2,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.block,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: radius.qr,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 18,
     backgroundColor: color.ink,
+    borderWidth: 1.5,
+    borderColor: color.panelLine,
   },
+  toastText: { flex: 1 },
   toastMark: {
     backgroundColor: color.tomato,
-    borderRadius: 8,
-    width: 26,
-    height: 26,
+    borderRadius: 10,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },

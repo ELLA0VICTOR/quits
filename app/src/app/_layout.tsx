@@ -1,16 +1,15 @@
 import '../global.css'
 
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Unbounded_700Bold } from '@expo-google-fonts/unbounded/700Bold'
-import { Unbounded_800ExtraBold } from '@expo-google-fonts/unbounded/800ExtraBold'
-import { InstrumentSans_400Regular } from '@expo-google-fonts/instrument-sans/400Regular'
-import { InstrumentSans_500Medium } from '@expo-google-fonts/instrument-sans/500Medium'
-import { InstrumentSans_600SemiBold } from '@expo-google-fonts/instrument-sans/600SemiBold'
-import { InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans/700Bold'
-import { JetBrainsMono_400Regular } from '@expo-google-fonts/jetbrains-mono/400Regular'
-import { JetBrainsMono_600SemiBold } from '@expo-google-fonts/jetbrains-mono/600SemiBold'
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold'
+import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque/800ExtraBold'
+import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular'
+import { Geist_500Medium } from '@expo-google-fonts/geist/500Medium'
+import { Geist_600SemiBold } from '@expo-google-fonts/geist/600SemiBold'
+import { Geist_700Bold } from '@expo-google-fonts/geist/700Bold'
+import { GeistMono_400Regular } from '@expo-google-fonts/geist-mono/400Regular'
+import { GeistMono_600SemiBold } from '@expo-google-fonts/geist-mono/600SemiBold'
 import { useFonts } from 'expo-font'
-import { usePathname } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { Tabs } from 'expo-router/js-tabs'
 import { useEffect } from 'react'
@@ -21,14 +20,14 @@ void SplashScreen.preventAutoHideAsync()
 
 const { color, font } = quits
 const fontAssets = {
-  [font.display]: Unbounded_700Bold,
-  [font.wordmark]: Unbounded_800ExtraBold,
-  [font.body]: InstrumentSans_400Regular,
-  [font.medium]: InstrumentSans_500Medium,
-  [font.semibold]: InstrumentSans_600SemiBold,
-  [font.bold]: InstrumentSans_700Bold,
-  [font.mono]: JetBrainsMono_400Regular,
-  [font.monoBold]: JetBrainsMono_600SemiBold,
+  [font.display]: BricolageGrotesque_700Bold,
+  [font.wordmark]: BricolageGrotesque_800ExtraBold,
+  [font.body]: Geist_400Regular,
+  [font.medium]: Geist_500Medium,
+  [font.semibold]: Geist_600SemiBold,
+  [font.bold]: Geist_700Bold,
+  [font.mono]: GeistMono_400Regular,
+  [font.monoBold]: GeistMono_600SemiBold,
 }
 
 export default function Layout() {
@@ -45,10 +44,9 @@ export default function Layout() {
   )
 }
 
+// The template's Wallet / Tools / Settings tabs stay registered (routes and MWA wiring are untouched),
+// but the bar is hidden: Quits is one flow, and the network switch lives in the home header chip.
 function AppTabs() {
-  const pathname = usePathname()
-  const billFlow = ['/bill', '/organizer', '/new-bill', '/scan'].includes(pathname)
-
   return (
     <Tabs
       screenOptions={{
@@ -61,7 +59,7 @@ function AppTabs() {
         tabBarStyle: {
           backgroundColor: color.paper,
           borderTopColor: color.line,
-          display: billFlow ? 'none' : 'flex',
+          display: 'none',
         },
       }}
     >

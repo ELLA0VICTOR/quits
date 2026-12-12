@@ -4,7 +4,7 @@ import { useToast } from 'heroui-native/toast'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 
-import { Chip, Copy, Panel } from '@/features/bills/ui'
+import { Chip, Copy } from '@/features/bills/ui'
 import { quits } from '@/features/shell/theme'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
@@ -43,30 +43,40 @@ export function WalletFeatureAccount({ account, disconnect }: { account: Account
   }
 
   return (
-    <Panel>
-      <View style={styles.row}>
-        <Copy type="bold" style={styles.label}>
+    <View style={styles.row}>
+      <View style={styles.label}>
+        <Copy type="bold" numberOfLines={1}>
           {label}
         </Copy>
-        <Pressable
-          accessibilityLabel="Disconnect wallet"
-          accessibilityRole="button"
-          hitSlop={10}
-          disabled={isDisconnecting}
-          onPress={() => void handleDisconnect()}
-        >
-          <Ionicons color={quits.color.ink} name="power-outline" size={18} />
-        </Pressable>
+        <Copy type="mono" numberOfLines={1}>
+          {skrDomain ? `${skrDomain} · ${ellipsify(account.address)}` : ellipsify(account.address)}
+        </Copy>
       </View>
-      <Copy type="mono" tone="muted">
-        {skrDomain ? `${skrDomain} · ${ellipsify(account.address)}` : ellipsify(account.address)}
-      </Copy>
       {isSeekerVerified && <Chip verified>Seeker verified</Chip>}
-    </Panel>
+      <Pressable
+        accessibilityLabel="Disconnect wallet"
+        accessibilityRole="button"
+        disabled={isDisconnecting}
+        onPress={() => void handleDisconnect()}
+        style={({ pressed }) => [styles.power, pressed && styles.pressed]}
+      >
+        <Ionicons color={quits.color.ink} name="power-outline" size={20} />
+      </Pressable>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: quits.space.row },
-  label: { flex: 1 },
+  label: { flex: 1, gap: 2 },
+  power: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: quits.color.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { transform: [{ scale: 0.95 }] },
 })
