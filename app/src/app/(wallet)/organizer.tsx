@@ -238,7 +238,7 @@ export default function Organizer() {
                   ≈{' '}
                   {bill.settle === 'SOL'
                     ? preview.usdc.toFixed(2) + ' USDC'
-                    : preview.settlement.toFixed(6) + ' ' + bill.settle}
+                    : preview.settlement.toFixed(2) + ' ' + bill.settle}
                 </Copy>
               )}
             </View>

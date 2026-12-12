@@ -8,6 +8,7 @@ import { useRef, useState } from 'react'
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { FadeInUp, ReduceMotion, SlideInDown, ZoomIn } from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
+import type { SolanaClusterId } from '@wallet-ui/react-native-kit'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { createSolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { type Bill, decodeBill, explorer, money, sol } from '@/features/bills/bill'
@@ -66,7 +67,7 @@ export default function PayBill() {
   const router = useRouter()
   const wallet = useMobileWallet()
   const { account, getTransactionSigner } = wallet
-  const { client, cluster } = useAppCluster()
+  const { client, cluster, setCluster } = useAppCluster()
   const currencies = useCurrencies()
   const [currency, selectCurrency] = useState('')
   const [error, setError] = useState('')
@@ -387,6 +388,12 @@ export default function PayBill() {
           quoteError
         }
       />
+      {!rightNetwork && (
+        <Action
+          title={'Switch to ' + networkName}
+          onPress={() => setCluster(('solana:' + bill.net) as SolanaClusterId)}
+        />
+      )}
       {(rates.error || currencies.error || skr.error || ranking.error || tracking.error) && (
         <Action
           title="Try again"

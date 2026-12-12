@@ -171,8 +171,12 @@ export default function NewBill() {
             </Copy>
             <Copy type="caption" tone="panelMuted" numberOfLines={2}>
               {preview
-                ? '≈ ' +
-                  (settle === 'SOL' ? preview.usdc.toFixed(2) + ' USDC' : preview.settlement.toFixed(6) + ' ' + settle)
+                ? settle === 'SKR' && !skr.data
+                  ? 'Loading SKR…'
+                  : '≈ ' +
+                    (settle === 'SOL' ? preview.usdc.toFixed(2) : preview.settlement.toFixed(2)) +
+                    ' ' +
+                    (settle === 'SOL' ? 'USDC' : settle)
                 : ready && rates.isFetching
                   ? 'Fetching rate…'
                   : 'Enter a total'}

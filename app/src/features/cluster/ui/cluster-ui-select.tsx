@@ -9,6 +9,10 @@ import { quits } from '@/features/shell/theme'
 
 const CLUSTER_SETTINGS_VALUE = 'cluster-settings'
 const SETTINGS_CLUSTER_HREF = '/settings/cluster' as Href
+const networkHints: Partial<Record<string, string>> = {
+  'solana:devnet': 'Test SOL, free airdrops',
+  'solana:mainnet': 'Real funds: USDC or SKR bills',
+}
 
 export function ClusterUiSelect({
   contentWidth = 'trigger',
@@ -21,6 +25,10 @@ export function ClusterUiSelect({
 }) {
   const { cluster: activeCluster, clusters, setCluster } = useAppCluster()
   const router = useRouter()
+  // Quits bills only exist on Devnet and Mainnet, so the compact picker hides the rest.
+  const shown = compact
+    ? clusters.filter((cluster) => cluster.id === 'solana:devnet' || cluster.id === 'solana:mainnet')
+    : clusters
 
   return (
     <Select
@@ -58,8 +66,8 @@ export function ClusterUiSelect({
           presentation="popover"
           width={contentWidth}
         >
-          <Select.ListLabel>Cluster</Select.ListLabel>
-          {clusters.map((cluster) => (
+          <Select.ListLabel>{compact ? 'Network' : 'Cluster'}</Select.ListLabel>
+          {shown.map((cluster) => (
             <Select.Item
               className={!cluster.isEnabled ? 'opacity-50' : undefined}
               disabled={!cluster.isEnabled}
@@ -69,16 +77,22 @@ export function ClusterUiSelect({
             >
               <View className="flex-1 gap-1">
                 <Select.ItemLabel className={!cluster.isEnabled ? 'text-muted' : undefined} />
-                {cluster.url ? <Select.ItemDescription>{cluster.url}</Select.ItemDescription> : null}
+                {compact ? (
+                  <Select.ItemDescription>{networkHints[cluster.id] ?? cluster.url}</Select.ItemDescription>
+                ) : cluster.url ? (
+                  <Select.ItemDescription>{cluster.url}</Select.ItemDescription>
+                ) : null}
               </View>
             </Select.Item>
           ))}
-          <Select.Item label="Cluster settings" value={CLUSTER_SETTINGS_VALUE}>
-            <View className="flex-1 gap-1">
-              <Select.ItemLabel />
-              <Select.ItemDescription>Manage clusters in Settings</Select.ItemDescription>
-            </View>
-          </Select.Item>
+          {!compact && (
+            <Select.Item label="Cluster settings" value={CLUSTER_SETTINGS_VALUE}>
+              <View className="flex-1 gap-1">
+                <Select.ItemLabel />
+                <Select.ItemDescription>Manage clusters in Settings</Select.ItemDescription>
+              </View>
+            </Select.Item>
+          )}
         </Select.Content>
       </Select.Portal>
     </Select>

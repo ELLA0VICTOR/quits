@@ -75,24 +75,25 @@ An organizer enters the total, currency, number of people, and asset they want t
 | **Market data** | CoinGecko mainnet data labelled as a reference rate | CoinGecko conversion, prices, liquidity, and PnL where available |
 | **Tracking** | Organizer's wallet address | Organizer's wallet address and settlement token account |
 
-The organizer's share counts as paid. The bill updates when the app finds another confirmed payment with that bill's memo. Android posts local alerts while the bill is open or briefly in the background, subject to Android scheduling.
+The organizer's share counts as paid. The bill updates when the app finds another confirmed payment with that bill's memo. Android posts a local alert while the bill is open. If Quits is in the background, the bill stops checking and the alert appears when you return to it.
 
 ## Screenshots
 
 <table>
   <thead>
-    <tr><th>Organizer bill</th><th>Review a share</th><th>Confirmed receipt</th></tr>
+    <tr><th>New bill</th><th>Pay with (ranked)</th><th>Organizer bill</th><th>Receipt</th></tr>
   </thead>
   <tbody>
     <tr>
-      <td><img src="docs/screenshots/organizer-v0.4.png" width="270" alt="Organizer QR, progress bar, and confirmed SKR payment row" /></td>
-      <td><img src="docs/screenshots/pay-v0.4.png" width="270" alt="Pay screen with a ranked SOL card and the CoinGecko fetch time" /></td>
-      <td><img src="docs/screenshots/receipt-v0.4.png" width="270" alt="Receipt for the verified mainnet payment of 98.969552 SKR" /></td>
+      <td><img src="docs/screenshots/new-bill-v0.5.png" width="200" alt="New bill keypad with a USD 12.80 total split between 2 people, each paying $6.40" /></td>
+      <td><img src="docs/screenshots/pay-v0.5.png" width="200" alt="Devnet pay screen with a read-only mainnet ranking preview from live CoinGecko prices and pool liquidity" /></td>
+      <td><img src="docs/screenshots/organizer-v0.5.png" width="200" alt="Organizer bill marked paid, 2 of 2 paid, with the bill settled card" /></td>
+      <td><img src="docs/screenshots/receipt-v0.5.png" width="200" alt="Devnet receipt showing $6.40 paid in SOL with the transaction signature" /></td>
     </tr>
   </tbody>
 </table>
 
-[Organizer compared with mock-up](docs/design/comparisons/app-organizer.png) · [Pay compared with mock-up](docs/design/comparisons/app-pay.png)
+All screens, before and after the redesign: [docs/design/redesign](docs/design/redesign)
 
 ## Payment workflow
 

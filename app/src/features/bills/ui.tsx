@@ -546,6 +546,42 @@ export function Attribution({
   )
 }
 
+// Everyday currencies first, with names; CoinGecko lists crypto units first, which is the wrong order at a table.
+const currencyNames: Record<string, string> = {
+  usd: 'US dollar',
+  eur: 'Euro',
+  gbp: 'British pound',
+  ngn: 'Nigerian naira',
+  kes: 'Kenyan shilling',
+  zar: 'South African rand',
+  inr: 'Indian rupee',
+  jpy: 'Japanese yen',
+  cny: 'Chinese yuan',
+  krw: 'South Korean won',
+  cad: 'Canadian dollar',
+  aud: 'Australian dollar',
+  brl: 'Brazilian real',
+  mxn: 'Mexican peso',
+  aed: 'UAE dirham',
+  sgd: 'Singapore dollar',
+  chf: 'Swiss franc',
+  try: 'Turkish lira',
+  php: 'Philippine peso',
+  idr: 'Indonesian rupiah',
+  vnd: 'Vietnamese dong',
+  thb: 'Thai baht',
+  pln: 'Polish zloty',
+  hkd: 'Hong Kong dollar',
+}
+const everyday = Object.keys(currencyNames)
+
+function orderCurrencies(currencies: string[], value: string) {
+  const first = [value, ...everyday].filter(
+    (code, index, list) => currencies.includes(code) && list.indexOf(code) === index,
+  )
+  return [...first, ...currencies.filter((code) => !first.includes(code))]
+}
+
 export function CurrencyPicker({
   value,
   currencies,
@@ -595,7 +631,7 @@ export function CurrencyPicker({
             <QuitsHeader tone="tomato" onBack={() => setOpen(false)} title="Choose currency" />
             <Field
               accessibilityLabel="Search currency codes"
-              placeholder="Search, e.g. ngn, eur, usd"
+              placeholder="Search, e.g. naira, eur, usd"
               value={search}
               onChangeText={setSearch}
               autoCapitalize="none"
@@ -604,7 +640,10 @@ export function CurrencyPicker({
           </View>
           <View style={styles.pickerSheet}>
             <FlatList
-              data={currencies?.filter((currency) => currency.includes(search.trim().toLowerCase()))}
+              data={orderCurrencies(currencies ?? [], value).filter((currency) => {
+                const query = search.trim().toLowerCase()
+                return currency.includes(query) || !!currencyNames[currency]?.toLowerCase().includes(query)
+              })}
               keyExtractor={(currency) => currency}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.pickerList}
@@ -623,9 +662,14 @@ export function CurrencyPicker({
                     pressed && styles.pressedSmall,
                   ]}
                 >
-                  <Copy type="monoBold" tone={item === value ? 'paper' : 'ink'}>
+                  <Copy type="monoBold" tone={item === value ? 'paper' : 'ink'} style={styles.currencyCode}>
                     {item.toUpperCase()}
                   </Copy>
+                  {currencyNames[item] && (
+                    <Copy type="small" tone={item === value ? 'paper' : 'muted'} style={styles.flexText}>
+                      {currencyNames[item]}
+                    </Copy>
+                  )}
                 </Pressable>
               )}
             />
@@ -808,7 +852,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: radius.row,
     backgroundColor: color.surface,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
   },
   currencySelected: { backgroundColor: color.ink },
+  currencyCode: { width: 52 },
+  flexText: { flex: 1 },
 })
