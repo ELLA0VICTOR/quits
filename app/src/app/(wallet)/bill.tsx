@@ -131,7 +131,14 @@ export default function PayBill() {
   }
   const eligibleOwner =
     bill?.net === 'mainnet' && rightNetwork && !payment && account?.address !== bill?.to ? account?.address : undefined
-  const ranking = useRanking(client, eligibleOwner, mint, preview?.usd)
+  const settleCoin = bill?.settle === 'SKR' ? rates.data?.seeker : rates.data?.['usd-coin']
+  const ranking = useRanking(
+    client,
+    eligibleOwner,
+    mint,
+    preview?.usd,
+    settleCoin?.usd ? { usd: settleCoin.usd, fetchedAt: rates.data?.upstreamFetchedAt } : undefined,
+  )
 
   function review(token?: RankedToken) {
     if (!bill || !preview || !account || !rightNetwork || !canReview || operation.current) return
@@ -430,7 +437,7 @@ export default function PayBill() {
             )
           ) : (
             <>
-              {ranking.isFetching && (
+              {ranking.isFetching && !ranking.data && (
                 <Copy type="small" tone="muted">
                   Checking mainnet balances and liquidity…
                 </Copy>

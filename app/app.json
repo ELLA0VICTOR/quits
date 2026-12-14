@@ -9,7 +9,7 @@
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "package": "com.anonymous.app",
-      "versionCode": 5,
+      "versionCode": 7,
       "predictiveBackGestureEnabled": false
     },
     "experiments": {
@@ -21,7 +21,7 @@
       "icon": "./assets/expo.icon"
     },
     "name": "Quits",
-    "version": "0.5.0",
+    "version": "0.5.2",
     "orientation": "portrait",
     "plugins": [
       [

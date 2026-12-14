@@ -1,12 +1,14 @@
 import { UserFacingError } from '@/features/wallet/util/format-error'
 import { address, type Address } from '@solana/kit'
 import { findAssociatedTokenPda, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { SolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { marketResponse } from './market'
 
 export const solMint = address('So11111111111111111111111111111111111111112')
 export const usdcMint = address('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')
+// Only used to name the card. Settlement still uses the mint the proxy returns from /skr-mint.
+const skrMint = address('SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3')
 const token2022 = address('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb')
 const maxPoolChecks = 8
 
@@ -74,10 +76,16 @@ export function useRanking(
   owner: Address | undefined,
   settle: Address | undefined,
   shareUsd?: number,
+  // CoinGecko's on-chain price endpoint returns null for some tokens (USDC among them). For the settlement token
+  // the bill already has a CoinGecko simple price, so that is used instead.
+  settlePrice?: { usd: number; fetchedAt?: string },
 ) {
   return useQuery({
     queryKey: ['mainnet-ranking', owner, settle, shareUsd],
     enabled: !!owner && !!settle && !!shareUsd,
+    // Rates refresh every 45 s and move the share slightly, which changes this key. Keep the current cards on
+    // screen while the new ranking loads, so the list doesn't blink.
+    placeholderData: keepPreviousData,
     staleTime: 45_000,
     retry: false,
     queryFn: async ({ signal }) => {
@@ -120,7 +128,11 @@ export function useRanking(
       const cards = await Promise.all(
         holdings.map(async (holding): Promise<RankedToken> => {
           const { mint, amount, decimals, native } = holding
-          const market = prices.get(mint)
+          const onchain = prices.get(mint)
+          const market =
+            !onchain?.price && mint === settle && settlePrice
+              ? { price: settlePrice.usd, fetchedAt: settlePrice.fetchedAt }
+              : onchain
           const pnl = native ? undefined : stats.find((entry) => entry.address === mint)
           const profit = pnl?.unrealized_pnl_usd == null ? undefined : Number(pnl.unrealized_pnl_usd)
           const label = native
@@ -129,7 +141,7 @@ export function useRanking(
               ? 'Wrapped SOL'
               : mint === usdcMint
                 ? 'USDC'
-                : mint === settle
+                : mint === settle || mint === skrMint
                   ? 'SKR'
                   : pnl?.symbol || mint.slice(0, 6) + '…' + mint.slice(-4)
           const base = { ...holding, ...market, label, profit: Number.isFinite(profit) ? profit : undefined }
