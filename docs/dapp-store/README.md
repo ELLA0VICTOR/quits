@@ -21,9 +21,9 @@ Everything the [Solana dApp Store Publisher Portal](https://publish.solanamobile
 | Icon, 512×512, no transparency | [icon-512.png](icon-512.png) |
 | Banner, 1200×600 | [banner-1200x600.png](banner-1200x600.png) |
 | Screenshots, 4–8, same size | [1](screenshot-1.png) · [2](screenshot-2.png) · [3](screenshot-3.png) · [4](screenshot-4.png), all 1350×2400 |
-| Website | the Quits landing site (`web/`) |
-| Privacy policy | `/privacy.html` on the landing site ([source](../../web/public/privacy.html)) |
-| Terms of use | `/terms.html` on the landing site ([source](../../web/public/terms.html)) |
+| Website | https://quits-on-solana.vercel.app |
+| Privacy policy | https://quits-on-solana.vercel.app/privacy.html ([source](../../web/public/privacy.html)) |
+| Terms of use | https://quits-on-solana.vercel.app/terms.html ([source](../../web/public/terms.html)) |
 | Support | https://github.com/ELLA0VICTOR/quits/issues |
 
 ### Long description

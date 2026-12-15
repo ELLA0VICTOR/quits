@@ -152,7 +152,7 @@ Quits is ready to submit to the Solana dApp Store. The [listing kit](docs/dapp-s
 
 - A release-signed APK with `arm64-v8a`, signed with the Quits release key, not a debug key.
 - A unique, permanent package name: `com.ellavictor.quits` from v0.5.5. Earlier releases used the Expo default `com.anonymous.app`.
-- A [privacy policy](web/public/privacy.html) and [terms of use](web/public/terms.html), served by the landing site.
+- A [privacy policy](https://quits-on-solana.vercel.app/privacy.html) and [terms of use](https://quits-on-solana.vercel.app/terms.html) on the [landing site](https://quits-on-solana.vercel.app).
 
 ## Local development
 
@@ -202,7 +202,7 @@ The Worker serves only these routes, caches upstream responses, and rate-limits 
 
 ## Landing site
 
-The Vite build uses React, TypeScript, and Tailwind CSS. [Original design](docs/design/landing.html) · [1440px comparison](docs/design/comparisons/landing-1440.png) · [390px comparison](docs/design/comparisons/landing-390.png)
+Live at https://quits-on-solana.vercel.app. The Vite build uses React, TypeScript, and Tailwind CSS. [Original design](docs/design/landing.html) · [1440px comparison](docs/design/comparisons/landing-1440.png) · [390px comparison](docs/design/comparisons/landing-390.png)
 
 ```sh
 cd web
