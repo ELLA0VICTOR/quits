@@ -3,18 +3,16 @@ import { DurableObject } from 'cloudflare:workers'
 const coingecko = 'https://pro-api.coingecko.com/api/v3'
 const mintPattern = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const currencyPattern = /^[a-z]{2,8}$/
-const assetLinks = [
-  {
-    relation: ['delegate_permission/common.handle_all_urls'],
-    target: {
-      namespace: 'android_app',
-      package_name: 'com.anonymous.app',
-      sha256_cert_fingerprints: [
-        'DE:6A:AB:23:E0:F0:7E:0F:0E:BE:85:B8:45:01:D4:20:3B:53:AD:A3:49:08:83:FE:E8:2E:4F:5D:7C:48:42:45',
-      ],
-    },
+const releaseCertificate = 'DE:6A:AB:23:E0:F0:7E:0F:0E:BE:85:B8:45:01:D4:20:3B:53:AD:A3:49:08:83:FE:E8:2E:4F:5D:7C:48:42:45'
+// com.ellavictor.quits is the package from v0.5.5 on. com.anonymous.app stays listed so v0.5.4 installs keep working.
+const assetLinks = ['com.ellavictor.quits', 'com.anonymous.app'].map((packageName) => ({
+  relation: ['delegate_permission/common.handle_all_urls'],
+  target: {
+    namespace: 'android_app',
+    package_name: packageName,
+    sha256_cert_fingerprints: [releaseCertificate],
   },
-]
+}))
 
 function getRoute(path, search) {
   const params = [...search.keys()]
