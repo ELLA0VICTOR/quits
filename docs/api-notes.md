@@ -403,3 +403,24 @@ Signed APK CoinGecko key-shaped matches   0
 Signed APK API-key URL parameters         0
 Release diff key-shaped matches           0
 ```
+
+## dApp Store readiness (v0.5.5)
+
+The [dApp Store submission guide](https://docs.solanamobile.com/dapp-store/submit-new-app) requires a release-signed APK (debug builds are rejected) that supports `arm64-v8a`, and a package name that "must not be used by another app, and can't be changed later". Earlier releases used the Expo default `com.anonymous.app`, so v0.5.5 renames the Android package to `com.ellavictor.quits` (`expo.android.package`, Gradle `namespace` and `applicationId`, and the Kotlin package of `MainActivity` and `MainApplication`). The listing also needs a 512×512 icon without transparency, a 1200×600 banner, 4 to 8 screenshots of one size, and public HTTPS terms and privacy pages. Those are in [docs/dapp-store](dapp-store/README.md), and the landing site serves `privacy.html` and `terms.html`.
+
+The Worker's `/.well-known/assetlinks.json` now lists the same release certificate for both `com.ellavictor.quits` and `com.anonymous.app`, so v0.5.4 installs keep their verified identity. After deploying it, the live file returned both package names.
+
+### v0.5.5 release APK
+
+Version `0.5.5` (code 10) ships `arm64-v8a` and `x86_64`, signed with the release certificate `CN=Quits Android Release` (SHA-256 `de6aab23e0f07e0f0ebe85b84501d4203b53ada3490883fee82e4f5d7c484245`), verified with APK Signature Schemes v2 and v3. APK SHA-256 `1b830ae44e8b1b5ec7cd3f9f88589eba3154b83d6d5d02d4e48613f6b16696b6`. Checks on this file:
+
+1. Clean install on a Fake Wallet emulator. Fake Wallet's authorize screen reported **Status: Verification successful** for `https://quits-proxy.deadletter.workers.dev`, so the identity's Digital Asset Links check passes for the new package and release key.
+2. Judge path: connect, authorize, open the README demo bill, pay, sign, send to Devnet, **You're quits.** Transaction `sNcfFwR5aba3ftjGCd3G2xNhHt57BNXYkABUePrsFp4B2JKDtqQbCBBi7zWe3azEPMPtKvnSwk6RRAdBmCSAzYZ`, finalized, memo `quits:paqw3iJf`, organizer credited 0.001804959 SOL. An earlier attempt with a debug-signed build got `BlockhashNotFound` from the Devnet RPC during preflight and showed Quits' submit-failed error; the retry landed.
+3. Credential-shaped scan:
+
+```text
+Signed APK CoinGecko key-shaped matches   0
+Signed APK CoinGecko key header names     0
+Signed APK API-key URL parameters         0
+com.anonymous.app in dex or manifest      0
+```

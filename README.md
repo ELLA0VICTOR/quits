@@ -26,8 +26,8 @@
 
 <p align="center">
   <a href="https://youtu.be/qvFZRkh3q8A"><strong>Watch the demo (2:29)</strong></a> ·
-  <a href="https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.4/quits-v0.5.4.apk"><strong>Download signed APK</strong></a> ·
-  <a href="https://github.com/ELLA0VICTOR/quits/releases/tag/v0.5.4">Release notes</a> ·
+  <a href="https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.5/quits-v0.5.5.apk"><strong>Download signed APK</strong></a> ·
+  <a href="https://github.com/ELLA0VICTOR/quits/releases/tag/v0.5.5">Release notes</a> ·
   <a href="#judge-path">Try it on Devnet</a> ·
   <a href="#screenshots">Screenshots</a>
 </p>
@@ -36,7 +36,7 @@
 
 The signed Android release supports `arm64-v8a` and `x86_64`. The judge flow uses Devnet SOL and Fake Wallet.
 
-1. Install [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on an Android emulator, then install the [Quits APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.4/quits-v0.5.4.apk).
+1. Install [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on an Android emulator, then install the [Quits APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.5/quits-v0.5.5.apk).
 2. Open Quits, leave the network on **Devnet**, and select **Connect wallet**. Authorize Quits in Fake Wallet.
 3. Under **Devnet tools**, select **Airdrop SOL**. If the Devnet RPC refuses, select **Faucet**: Quits copies your address and opens the Solana Faucet. Paste it, request Devnet SOL, return to Quits and refresh your balance.
 4. Copy the demo link below, open **Scan to pay**, select **Paste**, and Quits opens the bill. Select **Pay $0.10 with SOL**, review the amounts, and select **Sign and pay**.
@@ -57,6 +57,7 @@ To watch payment tracking on two devices, create a Devnet bill on the organizer 
 - [Payment workflow](#payment-workflow)
 - [How CoinGecko API is used](#how-coingecko-api-is-used)
 - [How Solana Mobile is used](#how-solana-mobile-is-used)
+- [dApp Store readiness](#dapp-store-readiness)
 - [Local development](#local-development)
 - [Proxy and configuration](#proxy-and-configuration)
 - [Landing site](#landing-site)
@@ -144,6 +145,14 @@ Creating a bill is a local action. Each signed payment carries a `quits:<id>` me
 Quits is built from the official Solana Mobile Expo template. **Mobile Wallet Adapter** connects the payer's wallet and signs the reviewed transaction. On Devnet, that transaction contains a SOL transfer and memo. On Mainnet, Quits uses Jupiter's quote and swap instructions to settle the exact share. When the payer taps **Pay with** a token whose Jupiter price impact is above 1%, or that has no route, the card is skipped with that reason. A payer already holding the settlement token can send it directly.
 
 The app checks the Seeker Genesis Token through the official SDK and shows a verified badge when the check is positive. Confirmed receipts link to Solana Explorer.
+
+## dApp Store readiness
+
+Quits is ready to submit to the Solana dApp Store. The [listing kit](docs/dapp-store/README.md) holds the icon, banner, screenshots and listing text, and maps each requirement in the [submission guide](https://docs.solanamobile.com/dapp-store/submit-new-app) to Quits:
+
+- A release-signed APK with `arm64-v8a`, signed with the Quits release key, not a debug key.
+- A unique, permanent package name: `com.ellavictor.quits` from v0.5.5. Earlier releases used the Expo default `com.anonymous.app`.
+- A [privacy policy](web/public/privacy.html) and [terms of use](web/public/terms.html), served by the landing site.
 
 ## Local development
 
