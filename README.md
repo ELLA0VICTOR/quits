@@ -25,8 +25,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.0/quits-v0.5.0.apk"><strong>Download signed APK</strong></a> ·
-  <a href="https://github.com/ELLA0VICTOR/quits/releases/tag/v0.5.0">Release notes</a> ·
+  <a href="https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.4/quits-v0.5.4.apk"><strong>Download signed APK</strong></a> ·
+  <a href="https://github.com/ELLA0VICTOR/quits/releases/tag/v0.5.4">Release notes</a> ·
   <a href="#judge-path">Try it on Devnet</a> ·
   <a href="#screenshots">Screenshots</a>
 </p>
@@ -35,7 +35,7 @@
 
 The signed Android release supports `arm64-v8a` and `x86_64`. The judge flow uses Devnet SOL and Fake Wallet.
 
-1. Install [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on an Android emulator, then install the [Quits APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.0/quits-v0.5.0.apk).
+1. Install [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on an Android emulator, then install the [Quits APK](https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.4/quits-v0.5.4.apk).
 2. Open Quits, leave the network on **Devnet**, and select **Connect wallet**. Authorize Quits in Fake Wallet.
 3. Under **Devnet tools**, select **Airdrop SOL**. If the Devnet RPC refuses, select **Faucet**: Quits copies your address and opens the Solana Faucet. Paste it, request Devnet SOL, return to Quits and refresh your balance.
 4. Copy the demo link below, open **Scan to pay**, select **Paste**, and Quits opens the bill. Select **Pay $0.10 with SOL**, review the amounts, and select **Sign and pay**.
@@ -208,6 +208,7 @@ On Vercel, import this repository and select **`web`** as the Root Directory. Us
 | --- | --- |
 | Exact USDC settlement | [Mainnet transaction](https://explorer.solana.com/tx/3bQc6zF3aHrQyYrLP7kf6rzku78ebv5zkz5EZsa3RVtr94dSsG32iWYqPcyVhgGxGvXxFirY3SeTo1kjJL97LXQ1) credited **1.000000 USDC**. |
 | Exact SKR settlement | [Mainnet transaction](https://explorer.solana.com/tx/3h2UxUmMLrCvFUVFapGvDqVv4xShGEjndu1CMY3yFvJq822AnGPb8my8qHbjm84XQUyr4pCbSfYvT5RTvRhWWrdV) credited **98.969552 SKR**. |
+| SKR in, exact USDC out (v0.5.4, Phantom on a phone) | [Mainnet transaction](https://explorer.solana.com/tx/3JKTJDkiY4NduiYnW453S2kwCrwFZFuaM3NrPEuPc1u8AujF3phAN9wUr9Hn2TiLh5DsAoaun5qYe6nxC8HJz7ky) swapped **60.799385 SKR** through Jupiter and credited the organizer exactly **0.51152 USDC** for an NGN 700.00 share. The organizer's bill settled by itself and Android posted **Payment received**. |
 | Clean-install payment (v0.5.0) | [Devnet transaction](https://explorer.solana.com/tx/4gRgsTB73JZsrHC5wzawi1KeFokJRfBpCJy5rV2vfW7NJJAzG7CevJKqzvZfNrqiiopGEG7trhY8ALnPpMQRft3J?cluster=devnet) paid the demo bill from a fresh install, updated the organizer's bill, and triggered the Android notification. |
 | Release integrity | [API and release notes](docs/api-notes.md) record APK checksums, credential scans, and clean-room evidence. |
 

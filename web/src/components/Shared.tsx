@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 export const repoUrl = "https://github.com/ELLA0VICTOR/quits";
-export const apkUrl = repoUrl + "/releases/download/v0.5.0/quits-v0.5.0.apk";
+export const apkUrl = repoUrl + "/releases/download/v0.5.4/quits-v0.5.4.apk";
 
 export function Button({
   kind,

@@ -365,3 +365,41 @@ Signed APK matches             0
 Tracked repository matches     0
 Git patch history matches      0
 ```
+
+### Wallet identity for Phantom (v0.5.4)
+
+Phantom declined Quits' Mobile Wallet Adapter requests while the app identity used the `quits:` scheme. Its log read `IdentityVerifier: Rejected non-HTTPS identityUri scheme: quits` and `Declining sol_mwa_reauthorize: dApp identity is not verified`. Wallets verify the identity URI through Digital Asset Links, so v0.5.4 sets the identity to `{ name: 'Quits', uri: 'https://quits-proxy.deadletter.workers.dev' }`, and the Worker serves `/.well-known/assetlinks.json` with an `android_app` statement for `com.anonymous.app` and the release certificate digest `DE:6A:AB:23:…:48:42:45`. The Worker returns it as `200 application/json`, Google's Digital Asset Links check reports `"linked": true`, and Phantom then logged a successful DAL verification and showed its approval sheet with the domain. Fake Wallet is unaffected.
+
+### Landing mainnet swaps (v0.5.4)
+
+Two signed mainnet payments on December 14 never reached the chain. With default `/swap-instructions` options, Jupiter returned a 1,400,000 compute unit limit and no priority fee, and the blockhash fetched when the confirm sheet opened was about 50 seconds old by the time the wallet sent the transaction. v0.5.4 changes three things:
+
+- The `/swap-instructions` body adds `dynamicComputeUnitLimit: true` and `prioritizationFeeLamports: { priorityLevelWithMaxLamports: { priorityLevel: 'veryHigh', maxLamports: 100_000 } }`. The fee is capped at 0.0001 SOL and is included in the network fee shown before signing.
+- The transaction is rebuilt with a fresh blockhash when the payer taps **Sign and pay**, and its `lastValidBlockHeight` is stored with the receipt.
+- When the block height passes that value and the network has no record of the signature, the receipt shows **Payment expired** ("No funds moved. Pay again.") with a **Pay again** button, instead of staying pending.
+
+Observed on the landed transaction below: `Set Compute Unit Limit` 73,553 units (69,902 consumed) and `Set Compute Unit Price` 0.181222 lamports per unit.
+
+A slow wallet can still let a transaction expire: on December 15 the first attempt expired while Phantom started cold, and Quits showed **Payment expired** with no funds moved. **Pay again** on the same bill landed.
+
+### v0.5.4 mainnet payment, December 15
+
+Payer: Phantom on an Android phone. Organizer: a second wallet on an emulator, bill **Suya night**, NGN 1,400.00 for 2 people, receive USDC. The payer switched the share to EUR (€0.48), picked SKR from the ranking, and signed once.
+
+- Transaction `3JKTJDkiY4NduiYnW453S2kwCrwFZFuaM3NrPEuPc1u8AujF3phAN9wUr9Hn2TiLh5DsAoaun5qYe6nxC8HJz7ky`, finalized, `Jupiter: Exact Out Route`, memo `quits:rIZmSK3N`.
+- Token balance changes: organizer USDC **+0.51152** (0.61124 → 1.12276); payer SKR **−60.799385**. The confirm sheet quoted at most 61.103382 SKR.
+- The organizer's open bill moved to **2 of 2 paid · Bill settled**, added the row `x7U1…WcvF +0.51152 USDC`, and Android posted **Payment received: x7U1…WcvF paid a NGN 700.00 share: 0.51152 USDC · Suya night**.
+
+### v0.5.4 release APK
+
+Version `0.5.4` (code 9) ships `arm64-v8a` and `x86_64`, signed with the same release certificate (SHA-256 `de6aab23e0f07e0f0ebe85b84501d4203b53ada3490883fee82e4f5d7c484245`). APK SHA-256 `276f2374bdcd7167cf113f270a97cd59363253274291ee4481d4071c526fb6e1`. Checks on this file:
+
+1. Judge path on a clean Fake Wallet emulator after `pm clear`: connect, authorize, paste the README demo bill, pay, sign, **You're quits.** on Devnet.
+2. The mainnet payment above, from a phone with Phantom.
+3. Credential-shaped scan:
+
+```text
+Signed APK CoinGecko key-shaped matches   0
+Signed APK API-key URL parameters         0
+Release diff key-shaped matches           0
+```
