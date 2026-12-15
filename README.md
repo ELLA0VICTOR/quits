@@ -25,6 +25,7 @@
 </p>
 
 <p align="center">
+  <a href="https://youtu.be/qvFZRkh3q8A"><strong>Watch the demo (2:29)</strong></a> ·
   <a href="https://github.com/ELLA0VICTOR/quits/releases/download/v0.5.4/quits-v0.5.4.apk"><strong>Download signed APK</strong></a> ·
   <a href="https://github.com/ELLA0VICTOR/quits/releases/tag/v0.5.4">Release notes</a> ·
   <a href="#judge-path">Try it on Devnet</a> ·
