@@ -3,6 +3,18 @@ import { DurableObject } from 'cloudflare:workers'
 const coingecko = 'https://pro-api.coingecko.com/api/v3'
 const mintPattern = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const currencyPattern = /^[a-z]{2,8}$/
+const assetLinks = [
+  {
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: {
+      namespace: 'android_app',
+      package_name: 'com.anonymous.app',
+      sha256_cert_fingerprints: [
+        'DE:6A:AB:23:E0:F0:7E:0F:0E:BE:85:B8:45:01:D4:20:3B:53:AD:A3:49:08:83:FE:E8:2E:4F:5D:7C:48:42:45',
+      ],
+    },
+  },
+]
 
 function getRoute(path, search) {
   const params = [...search.keys()]
@@ -104,6 +116,9 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     if (request.method !== 'GET') return error(405, 'Only GET is supported')
+    // Wallets such as Phantom verify the app's Mobile Wallet Adapter identity through Digital Asset Links on the
+    // identity URI's https domain. This links that domain to the Quits release package and signing certificate.
+    if (url.pathname === '/.well-known/assetlinks.json') return Response.json(assetLinks)
     const route = getRoute(url.pathname, url.searchParams)
     if (route === undefined) return error(404, 'Unknown route')
     if (!route) return error(400, 'Invalid route parameters')

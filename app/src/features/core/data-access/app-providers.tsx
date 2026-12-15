@@ -10,7 +10,7 @@ import { ClusterProvider, useAppCluster } from '@/features/cluster/data-access/c
 import { createClusterProps } from '@/features/cluster/data-access/create-cluster-props'
 import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
 
-const identity: AppIdentity = { name: 'Quits', uri: 'quits://quits' }
+const identity: AppIdentity = { name: 'Quits', uri: 'https://quits-proxy.deadletter.workers.dev' }
 const queryClient = new QueryClient()
 const clusterConfig = createClusterProps()
 
