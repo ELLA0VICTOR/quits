@@ -30,8 +30,31 @@ export function prepareBillPayment(
   })
 }
 
-export async function confirmPayment(client: SolanaClient, transaction: string) {
+export class PaymentExpiredError extends UserFacingError {}
+
+export async function confirmPayment(
+  client: SolanaClient,
+  transaction: string,
+  validUntil?: string,
+  quotedAt?: number,
+) {
   const id = signature(transaction)
+  // If the blockhash has expired and the network still has no record of the signature, the payment can never land.
+  const expired = async () => {
+    if (validUntil) {
+      const height = await client.rpc
+        .getBlockHeight({ commitment: 'confirmed' })
+        .send()
+        .catch(() => undefined)
+      if (height === undefined || height <= BigInt(validUntil)) return false
+    } else if (!quotedAt || Date.now() - quotedAt < 15 * 60_000) {
+      // Receipts saved before the expiry height was stored: a payment is sent within 10 minutes of its quote and a
+      // blockhash lasts about a minute, so 15 minutes after the quote it can no longer land.
+      return false
+    }
+    const result = await client.rpc.getSignatureStatuses([id], { searchTransactionHistory: true }).send()
+    return !result.value[0]
+  }
   const deadline = Date.now() + 30_000
   let delay = 500
   while (Date.now() < deadline) {
@@ -49,6 +72,9 @@ export async function confirmPayment(client: SolanaClient, transaction: string) 
     if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') return
     await new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, Math.min(delay, deadline - Date.now()))))
     delay = Math.min(delay * 2, 4000)
+  }
+  if (await expired().catch(() => false)) {
+    throw new PaymentExpiredError('This payment expired before it reached the network. No funds moved. Pay again.')
   }
   throw new UserFacingError('Confirmation is still pending. Use Check confirmation to look up this payment again.')
 }

@@ -184,7 +184,12 @@ export async function prepareMainnetPayment(
         quoteResponse: route,
         destinationTokenAccount: exactIn ? source : destination,
         wrapAndUnwrapSol: token.native,
-        dynamicComputeUnitLimit: false,
+        // Without these, Jupiter sets a 1.4M compute unit limit and no priority fee, and busy mainnet can drop the
+        // payment before it lands. The fee is capped at 0.0001 SOL and shows in the network fee before signing.
+        dynamicComputeUnitLimit: true,
+        prioritizationFeeLamports: {
+          priorityLevelWithMaxLamports: { priorityLevel: 'veryHigh', maxLamports: 100_000 },
+        },
       }),
     })
     if (!response.ok) throw new UserFacingError('Jupiter could not build this payment. Review it again.')

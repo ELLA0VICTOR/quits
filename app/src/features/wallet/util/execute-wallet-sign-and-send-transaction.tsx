@@ -60,22 +60,26 @@ export async function prepareWalletTransaction({
   amount?: Lamports
   lookupTables?: AddressesByLookupTableAddress
 }) {
-  const {
-    context: { slot: minContextSlot },
-    value: latestBlockhash,
-  } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
-  const transactionSigner = getTransactionSigner(payer, minContextSlot)
-  const message = compressTransactionMessageUsingAddressLookupTables(
-    pipe(
-      createTransactionMessage({ version: 0 }),
-      (transactionMessage) => setTransactionMessageFeePayerSigner(transactionSigner, transactionMessage),
-      (transactionMessage) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, transactionMessage),
-      (transactionMessage) => appendTransactionMessageInstructions(instructions(transactionSigner), transactionMessage),
-    ),
-    lookupTables,
-  )
-
-  assertIsTransactionMessageWithSingleSendingSigner(message)
+  const build = async () => {
+    const {
+      context: { slot: minContextSlot },
+      value: latestBlockhash,
+    } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
+    const transactionSigner = getTransactionSigner(payer, minContextSlot)
+    const message = compressTransactionMessageUsingAddressLookupTables(
+      pipe(
+        createTransactionMessage({ version: 0 }),
+        (transactionMessage) => setTransactionMessageFeePayerSigner(transactionSigner, transactionMessage),
+        (transactionMessage) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, transactionMessage),
+        (transactionMessage) =>
+          appendTransactionMessageInstructions(instructions(transactionSigner), transactionMessage),
+      ),
+      lookupTables,
+    )
+    assertIsTransactionMessageWithSingleSendingSigner(message)
+    return { message, transactionSigner, latestBlockhash }
+  }
+  const { message, transactionSigner } = await build()
 
   const encodedMessage = getCompiledTransactionMessageEncoder().encode(compileTransactionMessage(message))
   const [{ value: balance }, { value: fee }] = await Promise.all([
@@ -93,13 +97,18 @@ export async function prepareWalletTransaction({
     throw new UserFacingError('Not enough SOL to cover the payment and network fee.')
   }
 
+  // Set when the payment is sent: after this block height the transaction can no longer land.
+  let validUntil: string | undefined
   return {
     fee,
+    validUntil: () => validUntil,
     async send() {
-      const height = await client.rpc.getBlockHeight({ commitment: 'confirmed' }).send()
-      if (height + 12n >= latestBlockhash.lastValidBlockHeight)
-        throw new UserFacingError('The payment review expired. Review the payment again.')
-      const signatureBytes = await signAndSendTransactionMessageWithSigners(message)
+      // Rebuild with a fresh blockhash at the moment of signing. A blockhash lasts about a minute, and the time spent
+      // on the review sheet plus opening the wallet and approving can use most of that, so the network drops the
+      // payment if the blockhash from the review is reused.
+      const fresh = await build()
+      validUntil = fresh.latestBlockhash.lastValidBlockHeight.toString()
+      const signatureBytes = await signAndSendTransactionMessageWithSigners(fresh.message)
       const signature = getBase58Decoder().decode(signatureBytes)
       if (!signature)
         throw new UserFacingError('Transaction submitted but no signature was returned by the wallet adapter.')

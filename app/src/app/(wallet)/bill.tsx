@@ -13,7 +13,13 @@ import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { createSolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { type Bill, decodeBill, explorer, money, sol } from '@/features/bills/bill'
 import { localCurrency, type Quote, quote, useCurrencies, useRates, useSkrMint } from '@/features/bills/market'
-import { confirmPayment, paidShares, prepareBillPayment, useBillPayments } from '@/features/bills/payments'
+import {
+  confirmPayment,
+  paidShares,
+  PaymentExpiredError,
+  prepareBillPayment,
+  useBillPayments,
+} from '@/features/bills/payments'
 import { prepareMainnetPayment, TokenExcludedError } from '@/features/bills/mainnet-payment'
 import { type RankedToken, usdcMint, useRanking } from '@/features/bills/ranking'
 import {
@@ -60,6 +66,7 @@ type Payment = {
   currency: string
   updatedAt: number
   priceFetchedAt?: string
+  validUntil?: string
 }
 
 export default function PayBill() {
@@ -114,7 +121,7 @@ export default function PayBill() {
     queryKey: ['payment-confirmation', bill?.net, payment?.signature],
     enabled: !!payment && rightNetwork,
     queryFn: async () => {
-      await confirmPayment(client, payment!.signature)
+      await confirmPayment(client, payment!.signature, payment!.validUntil, payment!.updatedAt)
       return true
     },
     staleTime: Infinity,
@@ -188,6 +195,7 @@ export default function PayBill() {
 
   if (payment) {
     const confirmed = !!confirmation.data
+    const expired = confirmation.error instanceof PaymentExpiredError
     return (
       <Screen
         tone={confirmed ? 'success' : 'ink'}
@@ -202,7 +210,20 @@ export default function PayBill() {
                 void Linking.openURL(explorer(payment.signature, bill.net))
               }}
             />
-            {!confirmed && (
+            {expired && (
+              <Action
+                title="Pay again"
+                inverse
+                onPress={() => {
+                  // The expired transaction can never land, so clear its receipt and return to the payment screen.
+                  void AsyncStorage.removeItem(receiptKey!).then(() => {
+                    setSubmitted(undefined)
+                    void receipt.refetch()
+                  })
+                }}
+              />
+            )}
+            {!confirmed && !expired && (
               <Action
                 title={confirmation.isFetching ? 'Checking confirmation…' : 'Check confirmation'}
                 inverse
@@ -239,7 +260,7 @@ export default function PayBill() {
             </Raised>
           </Animated.View>
           <Copy type="title" tone="paper" style={styles.center}>
-            {confirmed ? "You're quits." : 'Payment submitted'}
+            {confirmed ? "You're quits." : expired ? 'Payment expired' : 'Payment submitted'}
           </Copy>
           <Copy type="big" tone="paper" style={styles.center} adjustsFontSizeToFit numberOfLines={1}>
             {money(payment.payerAmount, payment.currency)}
@@ -575,6 +596,7 @@ export default function PayBill() {
                             currency: prepared.currency,
                             updatedAt: prepared.quote.updatedAt,
                             priceFetchedAt: prepared.priceFetchedAt,
+                            validUntil: prepared.validUntil(),
                           }
                           setSubmitted({ key: receiptKey, payment: sent })
                           await AsyncStorage.setItem(receiptKey, JSON.stringify(sent))
