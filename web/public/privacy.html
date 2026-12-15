@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy | Quits</title><link rel="icon" type="image/png" href="/favicon-48.png">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff7f2;color:#1a1410;font:17px/1.6 'Instrument Sans',system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:48px 24px 80px}
+a{color:#d63d1c}h1{font-family:Unbounded,system-ui,sans-serif;font-size:34px;margin:24px 0 4px}
+h2{font-size:20px;margin:32px 0 8px}.date{color:#6b5d55;margin:0 0 24px}
+.brand{font-family:Unbounded,system-ui,sans-serif;font-weight:800;color:#ff5a36;text-decoration:none;font-size:22px}
+</style></head><body><main><a class="brand" href="/">quits</a>
+<h1>Privacy Policy</h1><p class="date">Last updated December 15, 2026</p>
+<p>Quits is an Android app for splitting a bill and paying your share with Solana tokens. It has no accounts, no sign-up and no analytics or advertising SDKs. This page explains what data the app handles and where it goes.</p>
+
+<h2>What stays on your phone</h2>
+<p>Bills you create or open, the payments seen on them, your chosen currency and network, and cached market data are stored only on your device. Uninstalling the app or clearing its data removes them. Payment alerts are local Android notifications; no push service is used.</p>
+
+<h2>Your wallet</h2>
+<p>Quits connects to a wallet app on your phone through Solana Mobile Wallet Adapter. Quits never sees or stores your private keys or recovery phrase. It only receives your public wallet address and asks your wallet to sign the transactions you approve.</p>
+
+<h2>Data sent to services</h2>
+<ul>
+<li><strong>Quits market-data server</strong> (a Cloudflare Worker run by the developer). The app asks it for exchange rates, token prices and pool liquidity. To show profit or loss on your tokens it sends your public wallet address. The server forwards these requests to the CoinGecko API and caches the responses for up to five minutes. To prevent abuse it keeps a per-minute request counter keyed by your IP address. It keeps no other logs of your requests.</li>
+<li><strong>CoinGecko API</strong> receives the requests above from the Quits server, including your public wallet address for profit and loss. See <a href="https://www.coingecko.com/en/privacy">CoinGecko's privacy policy</a>.</li>
+<li><strong>Jupiter</strong> (api.jup.ag) receives the tokens, amounts and your public wallet address when the app requests a swap quote and transaction for a mainnet payment. See <a href="https://jup.ag">jup.ag</a> for Jupiter's policies.</li>
+<li><strong>Solana RPC nodes</strong> receive the signed transactions you approve, and balance and transaction lookups for your public wallet address.</li>
+</ul>
+<p>Transactions on Solana are public and permanent. Each Quits payment carries a short memo identifying the bill.</p>
+
+<h2>Permissions</h2>
+<p>Camera, to scan a bill's QR code. Images are processed on the device and never uploaded. Notifications, to alert the organizer when a share is paid. Internet, to reach the services above.</p>
+
+<h2>Children</h2>
+<p>Quits is not directed at children under 13 and does not knowingly collect their data.</p>
+
+<h2>Changes</h2>
+<p>Changes to this policy are published on this page with a new date.</p>
+<h2>Contact</h2>
+<p>Questions or requests: open an issue at <a href="https://github.com/ELLA0VICTOR/quits/issues">github.com/ELLA0VICTOR/quits/issues</a>.</p>
+</main></body></html>

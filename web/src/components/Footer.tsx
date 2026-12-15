@@ -21,6 +21,9 @@ export function Footer() {
             ELLA0VICTOR
           </a>
         </span>
+        <span>
+          <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a>
+        </span>
       </div>
     </footer>
   );
